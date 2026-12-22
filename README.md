@@ -2,14 +2,14 @@
 
 纯前端《白银之城》（Silver Palace）抽卡记录分析工具，零后端、免安装，所有解析与存储均在浏览器本机完成。
 
-- **在线地址**：https://sukvii.github.io/silver-palace-gacha/
+- **在线地址**：https://silverpalace-archive.github.io/
 
 ## 快速使用（Windows PC）
 
 1. 本机登录过一次《白银之城》PC 端（无需保持游戏开启）。
 2. 打开 **Windows PowerShell**，运行下方命令：
    ```powershell
-   $env:SP_WEB_URL="https://sukvii.github.io/silver-palace-gacha/"; $wc=New-Object Net.WebClient; $wc.Encoding=[Text.Encoding]::UTF8; iex $wc.DownloadString("https://sukvii.github.io/silver-palace-gacha/fetch_gacha.ps1")
+   $env:SP_WEB_URL="https://silverpalace-archive.github.io/"; $wc=New-Object Net.WebClient; $wc.Encoding=[Text.Encoding]::UTF8; iex $wc.DownloadString("https://silverpalace-archive.github.io/fetch_gacha.ps1")
    ```
 3. 脚本会只读本机 `HeSDK` 缓存并直连官方接口拉取全部 5 个卡池（含已关闭的新手池），随后自动打开分析页面完成归档；同时也会在本地导出 JSON 备份并复制导入码到剪贴板。
 
