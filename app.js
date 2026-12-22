@@ -389,7 +389,7 @@
     if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
       const baseDir = new URL('./', window.location.href).href;
       const scriptUrl = new URL('./fetch_gacha.ps1', baseDir).href;
-      return `$env:SP_WEB_URL="${baseDir}"; irm "${scriptUrl}" | iex`;
+      return `$env:SP_WEB_URL="${baseDir}"; $wc=New-Object Net.WebClient; $wc.Encoding=[Text.Encoding]::UTF8; iex $wc.DownloadString("${scriptUrl}")`;
     }
     return 'powershell -ExecutionPolicy Bypass -File .\\fetch_gacha.ps1';
   }
