@@ -1,0 +1,6 @@
+# 防止误提交个人抽卡导出记录
+gacha_records_*.json
+silverpalace_gacha_*.json
+*.log
+.DS_Store
+Thumbs.db

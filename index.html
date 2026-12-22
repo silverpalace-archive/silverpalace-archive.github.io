@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="noir">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>白银之城 · 破幕档案</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="stage-bg" aria-hidden="true"></div>
+
+  <!-- 全局拖拽遮罩 -->
+  <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-frame">
+      <div class="drop-kicker">DOSSIER IMPORT · 卷宗归档</div>
+      <div class="drop-title">松开鼠标导入抽卡记录 JSON</div>
+      <div class="drop-sub">所有解析与存储均在浏览器本机完成，零网络上传</div>
+    </div>
+  </div>
+
+  <!-- 顶部导航栏：官方书法 Logo + 中英双行导航 + 工具栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="白银之城 破幕档案">
+        <img
+          src="./assets/logo-silverpalace.webp"
+          alt="白银之城 Silver Palace"
+          class="brand-logo"
+          width="112"
+          height="37"
+        />
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-tag-cn">破幕档案</span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="页面导航">
+        <a class="nav-item active" href="#sec-overview" data-section="sec-overview">
+          <span class="nav-cn">总览</span>
+          <span class="nav-en">OVERVIEW</span>
+        </a>
+        <a class="nav-item" href="#sec-analytics" data-section="sec-analytics">
+          <span class="nav-cn">分布</span>
+          <span class="nav-en">ANALYTICS</span>
+        </a>
+        <a class="nav-item" href="#sec-banners" data-section="sec-banners">
+          <span class="nav-cn">卡池</span>
+          <span class="nav-en">BANNERS</span>
+        </a>
+        <a class="nav-item" href="#sec-records" data-section="sec-records">
+          <span class="nav-cn">明细</span>
+          <span class="nav-en">RECORDS</span>
+        </a>
+      </nav>
+
+      <div class="toolbar">
+        <select id="account-select" class="account-select hidden" title="切换已保存的 UID 账号"></select>
+
+        <label class="btn btn-ivory" for="file-input" title="导入本地 JSON 文件">
+          <span>导入卷宗</span>
+          <input id="file-input" type="file" accept=".json,application/json" hidden />
+        </label>
+
+        <button id="btn-paste-modal" class="btn btn-outline" type="button" title="粘贴 JSON 或 SP1 导入码">
+          粘贴
+        </button>
+
+        <button id="btn-copy-summary" class="btn btn-outline hidden" type="button" title="复制纯文本战绩摘要（适合发群/论坛）">
+          复制战绩
+        </button>
+
+        <button id="btn-export" class="btn btn-outline hidden" type="button" title="导出本地 JSON 备份">
+          导出
+        </button>
+
+        <button id="btn-theme" class="icon-circle" type="button" title="切换「暗夜剧场 / 白银卷宗」官风双主题" aria-label="切换主题">
+          ◐
+        </button>
+
+        <button id="btn-clear" class="icon-circle danger hidden" type="button" title="清除当前账号的浏览器本地缓存" aria-label="清除当前账号">
+          ✕
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- 空状态：群像剧场幕启框 -->
+    <section id="empty-state" class="empty-state">
+      <div class="empty-stage">
+        <div class="empty-stage-art" aria-hidden="true"></div>
+        <div class="corner-tick tl"></div>
+        <div class="corner-tick tr"></div>
+        <div class="corner-tick bl"></div>
+        <div class="corner-tick br"></div>
+
+        <div class="empty-content">
+          <div class="empty-eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>大幕方启，虚实有迹</span>
+          </div>
+
+          <h1 class="empty-title">破幕档案</h1>
+          <p class="empty-subtitle">
+            拖入采集脚本导出的 <code>gacha_records_*.json</code>，或按 <kbd>Ctrl+V</kbd> 粘贴数据 / 导入码，即刻查看各池保底与出金分析。
+          </p>
+
+          <div class="mosaic-divider" aria-hidden="true"></div>
+
+          <div class="empty-actions">
+            <label class="btn btn-ivory btn-lg" for="file-input">选择 JSON 文件</label>
+            <button id="btn-empty-paste" class="btn btn-outline btn-lg" type="button">粘贴 JSON / 导入码</button>
+          </div>
+
+          <div class="empty-guide">
+            <div class="guide-steps">
+              <div class="guide-step">
+                <span class="pillar-num">01</span>
+                <span class="guide-text">本机登录过一次《白银之城》PC 端（无需打开游戏）</span>
+              </div>
+              <div class="guide-step">
+                <span class="pillar-num">02</span>
+                <span class="guide-text">打开 Windows PowerShell，粘贴并运行下方采集命令</span>
+              </div>
+              <div class="guide-step">
+                <span class="pillar-num">03</span>
+                <span class="guide-text">等待数秒，脚本将自动打开本页完成归档与分析</span>
+              </div>
+            </div>
+
+            <div class="cmd-box">
+              <code id="ps-cmd-code" class="cmd-code"></code>
+              <button id="btn-copy-cmd" class="btn btn-outline btn-sm" type="button">复制命令</button>
+            </div>
+            <div class="guide-foot">
+              <span>仅在本地直连官方接口，不改代理、不装证书、不上传任何凭证 · <a href="./fetch_gacha.ps1" download="fetch_gacha.ps1" class="guide-link">查看 / 下载脚本源码</a></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主分析看板 -->
+    <div id="dashboard" class="dashboard hidden">
+      <!-- 档案总览头 -->
+      <section id="sec-overview" class="dossier-banner">
+        <div class="dossier-ribbon">
+          <div class="ribbon-left">
+            <span class="ribbon-uid" id="meta-uid">UID 0000000000</span>
+            <span class="ribbon-sep">·</span>
+            <span id="meta-region">CN</span>
+          </div>
+          <div class="ribbon-right" id="meta-updated">更新于 -</div>
+        </div>
+
+        <div class="dossier-head-body">
+          <div class="dossier-title-group">
+            <h2 class="dossier-heading">破幕档案</h2>
+            <div class="dossier-range" id="meta-range">-</div>
+          </div>
+          <div class="verdict-stamp" id="verdict-stamp">
+            <div class="stamp-en" id="stamp-en">ARCHIVED</div>
+            <div class="stamp-cn" id="stamp-cn">虚实有迹</div>
+          </div>
+        </div>
+
+        <!-- 5 列 KPI 网格 -->
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <!-- 已获 5★ 肖像展廊 -->
+        <div class="roster-strip hidden" id="five-star-gallery"></div>
+      </section>
+
+      <!-- 数据分布 -->
+      <section id="sec-analytics" class="section-block">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-index">01</span>
+            <h2>数据分布</h2>
+          </div>
+          <div class="section-rule"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>稀有度与卡池占比</h3>
+            </div>
+            <div id="rarity-breakdown"></div>
+            <div class="hairline"></div>
+            <div id="pool-share"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>5★ 抽数分布</h3>
+              <span class="panel-sub" id="hist-hint"></span>
+            </div>
+            <div id="pity-histogram" class="histogram-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 分池保底与出金 -->
+      <section id="sec-banners" class="section-block">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-index">02</span>
+            <h2>分池保底与出金</h2>
+          </div>
+          <div class="section-rule"></div>
+        </div>
+
+        <div id="pool-cards" class="pool-grid"></div>
+      </section>
+
+      <!-- 破幕明细 -->
+      <section id="sec-records" class="section-block">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-index">03</span>
+            <h2>破幕明细</h2>
+          </div>
+          <div class="section-rule"></div>
+          <span class="section-note" id="table-count-hint">共 0 条</span>
+        </div>
+
+        <div class="panel table-panel">
+          <div class="table-controls">
+            <div class="pill-tabs" id="pool-filter-tabs"></div>
+
+            <div class="filter-row">
+              <div class="pill-tabs" id="rarity-filter-tabs">
+                <button class="pill-tab active" data-rarity="all" type="button">全部星级</button>
+                <button class="pill-tab" data-rarity="5" type="button">5★</button>
+                <button class="pill-tab" data-rarity="5up" type="button">5★ UP</button>
+                <button class="pill-tab" data-rarity="4" type="button">4★</button>
+                <button class="pill-tab" data-rarity="3" type="button">3★</button>
+              </div>
+
+              <div class="table-right-tools">
+                <button id="btn-sort-order" class="btn btn-outline btn-sm" type="button" title="切换时间排序方向">
+                  时间：最新优先 ↓
+                </button>
+                <input id="search-input" class="search-input" type="search" placeholder="搜索角色 / 动机名..." />
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th class="col-seq">池内序号</th>
+                  <th class="col-time">破幕时间</th>
+                  <th class="col-pool">所属剧目</th>
+                  <th class="col-name">角色 / 动机</th>
+                  <th class="col-type">类别</th>
+                  <th class="col-rarity">星级标记</th>
+                  <th class="col-pity">出金抽数</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span class="footer-brand">白银之城 · 破幕档案</span>
+      <span class="footer-sep">|</span>
+      <span>纯前端本地分析 · 游戏美术素材版权归乐元素《白银之城》官方所有</span>
+    </div>
+  </footer>
+
+  <!-- 粘贴导入弹窗 -->
+  <div id="paste-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="paste-modal-title">
+    <div class="modal-backdrop" id="paste-modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-ribbon">
+        <span id="paste-modal-title">粘贴 JSON 或压缩导入码</span>
+        <button id="btn-close-modal" class="modal-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <textarea
+          id="paste-textarea"
+          class="paste-textarea"
+          rows="8"
+          placeholder="粘贴 gacha_records_*.json 完整内容，或 SP1:... / SPT1:... 压缩导入码..."
+        ></textarea>
+        <div class="modal-foot">
+          <span class="modal-tip">提示：在页面任意非输入区域直接按 Ctrl+V 即可快速导入</span>
+          <div class="modal-actions">
+            <button id="btn-cancel-modal" class="btn btn-outline" type="button">取消</button>
+            <button id="btn-confirm-paste" class="btn btn-ivory" type="button">归档并分析</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
