@@ -7,51 +7,31 @@
   const FIRST_ROWS = 10;
   const MORE_ROWS = 100;
 
-  // 角色名 → 素材文件名（兼容简/繁/英和别称），头像在 assets/avatars/，立绘在 assets/roles/
+  // 角色名（国服简体和英文）→ 素材文件名，头像在 assets/avatars/，立绘在 assets/roles/
   const CHAR_SLUG_MAP = {
-    灰姑娘: 'cinderella',
-    厄什栗: 'cinderella',
-    Cinderella: 'cinderella',
-    库拉蒂: 'kuladi',
-    庫拉蒂: 'kuladi',
-    摩戈: 'moge',
-    馨西亚二世: 'xinxia',
-    馨西亚: 'xinxia',
-    馨西亞二世: 'xinxia',
-    馨西亞: 'xinxia',
-    汀思黎: 'tingsili',
-    雷可司: 'leikesi',
-    红蔷薇: 'hongqiangwei',
-    紅薔薇: 'hongqiangwei',
+    灰姑娘: 'cinderella', Cinderella: 'cinderella',
+    库拉蒂: 'kuladi', Gratia: 'kuladi',
+    摩戈: 'moge', Morgane: 'moge',
+    馨西亚二世: 'xinxia', 'Cynthia II': 'xinxia',
+    汀思黎: 'tingsili', Tinsley: 'tingsili',
+    雷可司: 'leikesi', Rex: 'leikesi',
+    红蔷薇: 'hongqiangwei', 'Red Rose': 'hongqiangwei',
+    侦探: 'detective', Detective: 'detective',
+    格林: 'gelin', Grimm: 'gelin',
+    劳伦: 'laolun', Lorin: 'laolun',
+    法索: 'fasuo', Firtho: 'fasuo',
+    边沁: 'bianqin', Bentham: 'bianqin',
+    尔阁: 'erge', Argos: 'erge',
+    考狄莱: 'kaodilai', Cordelia: 'kaodilai',
+    蓝舌: 'lanshe', Skink: 'lanshe',
+    梭闪: 'suoshan', Susan: 'suoshan',
+    古科: 'guke', Gucia: 'guke',
+    咯噔队长: 'gedeng', 'Captain Kaboom': 'gedeng',
+    阿芙: 'afu', Alf: 'afu',
+    菲斯: 'feisi', Feys: 'feisi',
     绊生: 'bansheng',
-    絆生: 'bansheng',
-    格林: 'gelin',
-    劳伦警长: 'laolun',
-    劳伦: 'laolun',
-    勞倫: 'laolun',
-    侦探: 'detective',
-    偵探: 'detective',
-    法索: 'fasuo',
-    法索医生: 'fasuo',
-    边沁: 'bianqin',
-    邊沁: 'bianqin',
-    尔阁: 'erge',
-    爾閣: 'erge',
-    尔阁酒保: 'erge',
-    考狄莱: 'kaodilai',
-    考狄萊: 'kaodilai',
-    蓝舌: 'lanshe',
-    藍舌: 'lanshe',
-    梭闪: 'suoshan',
-    梭閃: 'suoshan',
-    缩闪: 'suoshan',
-    古科: 'guke',
-    咯噔队长: 'gedeng',
-    咯噔隊長: 'gedeng',
-    阿芙: 'afu',
-    阿芙女仆: 'afu',
-    阿福: 'afu',
-    菲斯: 'feisi',
+    // 官网上的另一种写法
+    厄什栗: 'cinderella', 馨西亚: 'xinxia',
   };
 
   // 官方立绘在首屏的摆放，长度都以多数立绘的画布高度 1392px 为 1
@@ -81,9 +61,9 @@
     xinxia: { x: 0.443, k: 0.905 },
   };
 
-  // 全部 71 张官方动机（3★/4★/5★）卡面映射表（兼容简/繁/英）
+  // 全部 71 种动机的官方名称（国服简体和英文）→ 卡面文件编号，图在 assets/motives/
   const MOTIVE_ART_MAP = {
-    // --- 3★ 动机（全部 18 种精确对应） ---
+    // 3★，18 种
     硬币之谜: '12031001', 'The Coin Mystery': '12031001',
     尖啸之谜: '12031002', 'The Bellowing Mystery': '12031002',
     功勋之谜: '12031003', 'The Unsung Merit Mystery': '12031003',
@@ -103,123 +83,128 @@
     馥郁之谜: '12036002', 'The Rich Fragrance Mystery': '12036002',
     宝匣之谜: '12036003', 'The Treasure Casket Mystery': '12036003',
 
-    // --- 4★ 动机（实测卡池全命中 + 其余图鉴全映射） ---
-    探求者之谜: '12041001', 好奇之谜: '12041001', 'The Curiosity Mystery': '12041001',
-    洞察眼之谜: '12041002', 清明之谜: '12041002', 'The Lucidity Mystery': '12041002',
-    失窃银币之谜: '12041005', 被盗银币之谜: '12041005', 'The Stolen Silver Mystery': '12041005',
-    包围者之谜: '12041007', 猎人与猎物之谜: '12041007', 'The Hunted Hunter Mystery': '12041007',
-    枯萎紫罗兰之谜: '12041008', 凋零紫罗兰之谜: '12041008', 'The Withering Violets Mystery': '12041008',
-    破壳雏鸟之谜: '12041009', 雏鸟孵化之谜: '12041009', 'The Hatching Fledgling Mystery': '12041009',
+    // 4★，39 种
+    求知欲之谜: '12041001', 'The Curiosity Mystery': '12041001',
+    洞若观火之谜: '12041002', 'The Lucidity Mystery': '12041002',
+    白银失窃之谜: '12041005', 'The Stolen Silver Mystery': '12041005',
+    堇花凋零之谜: '12041008', 'The Withering Violets Mystery': '12041008',
+    // 这两张卡面的编号和游戏里的动机编号不一致，以画面为准
+    围猎者之谜: '12041009', 'The Hunted Hunter Mystery': '12041009',
+    雏鸟破壳之谜: '12041010', 'The Hatching Fledgling Mystery': '12041010',
     心跳率之谜: '12042001', 'The Heart Rate Mystery': '12042001',
     形式主义之谜: '12042002', 'The Formalism Mystery': '12042002',
-    野家族之谜: '12042003', 疑似家族之谜: '12042003', 'The Wild Ones Mystery': '12042003',
-    死体苏生之谜: '12042004', 死者苏生之谜: '12042004', 'The Resurrection Mystery': '12042004',
+    野家族之谜: '12042003', 'The Wild Ones Mystery': '12042003',
+    死体苏生之谜: '12042004', 'The Resurrection Mystery': '12042004',
     无声雨之谜: '12042005', 'The Silent Rain Mystery': '12042005',
-    生死同契之谜: '12042006', 生死不可分之谜: '12042006', 'The Entwined Fates Mystery': '12042006',
-    往日面影之谜: '12042008', 昔日身影之谜: '12042008', 'The Remembered Figure Mystery': '12042008',
-    降灵之谜: '12042009', 死者降灵之谜: '12042009', 'The Conjuring Mystery': '12042009',
+    生死相依之谜: '12042006', 'The Entwined Fates Mystery': '12042006',
+    昔日身影之谜: '12042008', 'The Remembered Figure Mystery': '12042008',
+    死者降灵之谜: '12042009', 'The Conjuring Mystery': '12042009',
     办公室之谜: '12043001', 'The Office Mystery': '12043001',
-    机巧之谜: '12043002', 机械造物之谜: '12043002', 'The Mechanical Creations Mystery': '12043002',
-    不朽肉体之谜: '12043003', 不朽之躯之谜: '12043003', 'The Undying Flesh Mystery': '12043003',
-    劳作蜜蜂之谜: '12043004', 勤劳蜜蜂之谜: '12043004', 'The Toiling Bees Mystery': '12043004',
+    机械造物之谜: '12043002', 'The Mechanical Creations Mystery': '12043002',
+    不朽皮囊之谜: '12043003', 'The Undying Flesh Mystery': '12043003',
+    劳作群蜂之谜: '12043004', 'The Toiling Bees Mystery': '12043004',
     异鳞漂泊之谜: '12043005', 'The Scaled Sojourner Mystery': '12043005',
     地下棺椁之谜: '12043007', 'The Buried Coffin Mystery': '12043007',
-    繁荣之谜: '12044001', 繁荣光辉之谜: '12044001', 'The Prosperity Mystery': '12044001',
-    青春期之谜: '12044002', 思春期之谜: '12044002', 'The Adolescence Mystery': '12044002',
-    昔日圣人之谜: '12044003', 'The Bygone Saint Mystery': '12044003',
-    穿塔之翼之谜: '12044005', 渡塔之翼之谜: '12044005', 'The Wingbeats Among Towers Mystery': '12044005',
-    新生祝典之谜: '12044006', 觉醒仪式之谜: '12044006', 'The Rite of Awakening Mystery': '12044006',
-    燃尽灰烬之谜: '12044008', 归灰之谜: '12044008', 'The Burned to Cinders Mystery': '12044008',
+    繁盛辉光之谜: '12044001', 'The Prosperity Mystery': '12044001',
+    青春期之谜: '12044002', 'The Adolescence Mystery': '12044002',
+    旧日圣人之谜: '12044003', 'The Bygone Saint Mystery': '12044003',
+    塔间振翅之谜: '12044005', 'The Wingbeats Among Towers Mystery': '12044005',
+    新生庆典之谜: '12044006', 'The Rite of Awakening Mystery': '12044006',
+    焚尽灰姑娘之谜: '12044008', 'The Burned to Cinders Mystery': '12044008',
     象牙塔之谜: '12045001', 'The Ivory Tower Mystery': '12045001',
-    早熟孩童之谜: '12045002', 'The Would-Be Adult Mystery': '12045002',
-    细密针脚之谜: '12045003', 'The Fine Stitches Mystery': '12045003',
-    空铠甲之谜: '12045004', 空壳铠甲之谜: '12045004', 'The Empty Armour Mystery': '12045004',
-    思维殿堂之谜: '12045005', 心灵宫殿之谜: '12045005', 'The Mind Palace Mystery': '12045005',
+    小大人之谜: '12045002', 'The Would-Be Adult Mystery': '12045002',
+    细针脚之谜: '12045003', 'The Fine Stitches Mystery': '12045003',
+    空铠甲之谜: '12045004', 'The Empty Armour Mystery': '12045004',
+    思维宫殿之谜: '12045005', 'The Mind Palace Mystery': '12045005',
     始圣母之谜: '12045006', 'The Primordial Mother Mystery': '12045006',
     永恒号之谜: '12045007', 'The Evermore Mystery': '12045007',
-    假真心之谜: '12046001', 伪心之谜: '12046001', 'The Duplicity Mystery': '12046001',
+    假真心之谜: '12046001', 'The Duplicity Mystery': '12046001',
     闪光灯之谜: '12046002', 'The Flashbulb Mystery': '12046002',
-    祝典咖啡之谜: '12046003', 庆典饮品之谜: '12046003', 'The Festival Drinks Mystery': '12046003',
-    小聪明之谜: '12046004', 巧计之谜: '12046004', 'The Clever Tricks Mystery': '12046004',
+    庆典冷饮之谜: '12046003', 'The Festival Drinks Mystery': '12046003',
+    小聪明之谜: '12046004', 'The Clever Tricks Mystery': '12046004',
     无魂者之谜: '12046005', 'The Soulless Mystery': '12046005',
-    狩猎之眼之谜: '12046008', 猎眼之谜: '12046008', 'The Hunting Eye Mystery': '12046008',
+    狩猎眼之谜: '12046008', 'The Hunting Eye Mystery': '12046008',
 
-    // --- 5★ 动机（含限定专武「石中流火之谜」及常驻 5★ 全映射） ---
-    镜中双影之谜: '12051001', 双生影之谜: '12051001', 分身之谜: '12051001', 'The Doppelganger Mystery': '12051001',
-    秩序与罚之谜: '12051002', 条例之谜: '12051002', 'The Ordinance Mystery': '12051002',
-    彼得潘之谜: '12051003', 'The Peter Pan Mystery': '12051003',
-    骑士精神之谜: '12052001', 骑士道之谜: '12052001', 'The Chivalry Mystery': '12052001',
+    // 5★，14 种
+    镜中你我之谜: '12051001', 'The Doppelganger Mystery': '12051001',
+    秩序与罚之谜: '12051002', 'The Ordinance Mystery': '12051002',
+    小飞侠之谜: '12051003', 'The Peter Pan Mystery': '12051003',
+    骑士精神之谜: '12052001', 'The Chivalry Mystery': '12052001',
     灰姑娘之谜: '12052002', 'The Cinderella Mystery': '12052002',
     石中流火之谜: '12053001', 'The Burning Stone Mystery': '12053001',
     小红帽之谜: '12053002', 'The Little Red Riding Hood Mystery': '12053002',
-    隐藏齿轮之谜: '12053003', 隐匿齿轮之谜: '12053003', 'The Unrecognised Gear Mystery': '12053003',
-    人鱼公主之谜: '12054001', 小美人鱼之谜: '12054001', 人鱼之谜: '12054001', 'The Little Mermaid Mystery': '12054001',
-    血之洗礼之谜: '12055001', 血洗之谜: '12055001', 'The Bloodbath Mystery': '12055001',
+    隐秘齿轮之谜: '12053003', 'The Unrecognised Gear Mystery': '12053003',
+    小美人鱼之谜: '12054001', 'The Little Mermaid Mystery': '12054001',
+    血洗礼之谜: '12055001', 'The Bloodbath Mystery': '12055001',
     爱与死之谜: '12055002', 'The Love and Death Mystery': '12055002',
-    白雪公主之谜: '12055003', 白雪之谜: '12055003', 'The Snow White Mystery': '12055003',
-    白昼梦之谜: '12056001', 'The Daydream Mystery': '12056001',
+    白雪公主之谜: '12055003', 'The Snow White Mystery': '12055003',
+    午间梦之谜: '12056001', 'The Daydream Mystery': '12056001',
     睡美人之谜: '12056002', 'The Sleeping Beauty Mystery': '12056002',
   };
 
-  // 常见繁体字到简体字归一表（便于国际服繁体抽卡记录自动命中素材）
+  // 圆形头像默认取卡面正中，这几张的人物偏在一侧，按百分比左右挪
+  const MOTIVE_FOCUS = { 12053001: 81, 12053003: 4, 12055001: 76, 12055002: 70 };
+
+  // 国际服的记录是繁体，先逐字转成简体再查上面两张表，只收录这些名字用到的字
   const TRAD_TO_SIMP = {
-    謎: '谜', 幣: '币', 嘯: '啸', 勳: '勋', 異: '异', 類: '类', 斷: '断',
-    守: '守', 護: '护', 鉛: '铅', 彈: '弹', 風: '风', 砲: '炮', 聲: '声',
-    塗: '涂', 寶: '宝', 辦: '办', 室: '室', 鱗: '鳞', 聖: '圣', 無: '无',
-    偽: '伪', 義: '义', 騎: '骑', 齒: '齿', 輪: '轮', 魚: '鱼', 愛: '爱',
-    晝: '昼', 夢: '梦', 鏡: '镜', 雙: '双', 罰: '罚', 燈: '灯', 鎧: '铠',
+    亞: '亚', 俠: '侠', 倫: '伦', 偵: '侦', 盡: '尽', 勳: '勋', 勛: '勋', 勞: '劳', 嘯: '啸',
+    蘇: '苏', 甦: '苏', 圍: '围', 塗: '涂', 夢: '梦', 宮: '宫', 寶: '宝', 幣: '币', 庫: '库',
+    彈: '弹', 恆: '恒', 愛: '爱', 慶: '庆', 慾: '欲', 斷: '断', 槨: '椁', 機: '机', 殼: '壳',
+    無: '无', 燈: '灯', 爾: '尔', 獵: '猎', 異: '异', 砲: '炮', 祕: '秘', 禮: '礼', 竊: '窃',
+    紅: '红', 細: '细', 絆: '绊', 維: '维', 罰: '罚', 義: '义', 聖: '圣', 聰: '聪', 聲: '声',
+    腳: '脚', 與: '与', 舊: '旧', 萊: '莱', 薔: '蔷', 藍: '蓝', 號: '号', 觀: '观', 謎: '谜',
+    護: '护', 輝: '辉', 輪: '轮', 辦: '办', 邊: '边', 針: '针', 鉛: '铅', 銀: '银', 鎧: '铠',
+    鏡: '镜', 長: '长', 閃: '闪', 間: '间', 閣: '阁', 隊: '队', 隱: '隐', 雛: '雏', 靈: '灵',
+    類: '类', 風: '风', 飛: '飞', 飲: '饮', 騎: '骑', 體: '体', 魚: '鱼', 鱗: '鳞', 鳥: '鸟',
+    齒: '齿',
   };
 
   // 《白银之城》5 个卡池的规则与横幅
+  // 限时池的保底是必得当期限定 5★，歪了不重置，出了当期限定才从头数（见官网 2026-12-19 工作室信笺）
   const POOL_CONFIGS = [
     {
       id: '2001',
       name: '限时剧目',
-      subtitle: '限定角色 UP 池',
+      subtitle: '限定角色',
       banner: './assets/banner-2001.webp',
       hardPity: 100,
       hasLimitedUp: true,
-      offBannerKeepsUpPity: true,
       maxTotalPulls: null,
     },
     {
       id: '3001',
       name: '限时独白',
-      subtitle: '限定动机 UP 池',
+      subtitle: '限定动机',
       banner: './assets/banner-3001.webp',
       hardPity: 80,
       hasLimitedUp: true,
-      offBannerKeepsUpPity: false,
       maxTotalPulls: null,
     },
     {
       id: '1001',
       name: '固定剧目',
-      subtitle: '常驻角色池',
+      subtitle: '常驻角色',
       banner: './assets/banner-1001.webp',
       hardPity: 80,
       hasLimitedUp: false,
-      offBannerKeepsUpPity: false,
       maxTotalPulls: null,
     },
     {
       id: '1002',
       name: '固定独白',
-      subtitle: '常驻动机池',
+      subtitle: '常驻动机',
       banner: './assets/banner-1002.webp',
       hardPity: 80,
       hasLimitedUp: false,
-      offBannerKeepsUpPity: false,
       maxTotalPulls: null,
     },
     {
       id: '4001',
       name: '首演剧目',
-      subtitle: '新手角色池',
+      subtitle: '新手角色',
       banner: './assets/banner-4001.webp',
       hardPity: 50,
       hasLimitedUp: false,
-      offBannerKeepsUpPity: false,
       maxTotalPulls: 50,
     },
   ];
@@ -336,14 +321,12 @@
   }
 
   function resolveSlug(name) {
-    if (!name) return null;
-    const base = String(name).split(/[·・\s]/)[0];
-    return CHAR_SLUG_MAP[name] || CHAR_SLUG_MAP[base] || null;
+    const key = normalizeCnKey(name);
+    return CHAR_SLUG_MAP[key] || CHAR_SLUG_MAP[key.split(/[·・\s]/)[0]] || null;
   }
 
   function resolveMotiveArt(name) {
-    if (!name) return null;
-    const id = MOTIVE_ART_MAP[name] || MOTIVE_ART_MAP[normalizeCnKey(name)];
+    const id = MOTIVE_ART_MAP[normalizeCnKey(name)];
     return id ? `./assets/motives/${id}.webp` : null;
   }
 
@@ -376,6 +359,10 @@
 
   function formatPct(num, total, digits = 2) {
     return `${(total ? (num / total) * 100 : 0).toFixed(digits)}%`;
+  }
+
+  function formatRegion(region) {
+    return /^cn$/i.test(region) ? '国服' : `国际服 ${region.toUpperCase()}`;
   }
 
   function formatAvg(value) {
@@ -475,7 +462,7 @@
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 
     if (typeof DecompressionStream === 'undefined') {
-      throw new Error('当前浏览器不支持 GZip 解压，请改用 JSON 文件导入');
+      throw new Error('浏览器版本太旧，读不了导入码，请改用 JSON 文件导入');
     }
 
     const ds = new DecompressionStream('gzip');
@@ -521,7 +508,7 @@
 
   function normalizeImportPayload(payload) {
     if (!payload || typeof payload !== 'object' || !payload.pools || typeof payload.pools !== 'object') {
-      throw new Error('JSON 缺少 pools 字段，请确认是白银之城抽卡记录导出文件');
+      throw new Error('内容不是《白银之城》的破幕记录');
     }
 
     const roleId = String(payload.role_id || 'unknown');
@@ -545,7 +532,7 @@
     }
 
     if (Object.keys(pools).length === 0) {
-      throw new Error('导入数据中未找到有效的卡池记录');
+      throw new Error('里面没有找到破幕记录');
     }
 
     return { role_id: roleId, region, exported_at: exportedAt, pools };
@@ -648,11 +635,10 @@
     const cfg = POOL_MAP[poolId] || {
       id: poolId,
       name: `卡池 ${poolId}`,
-      subtitle: '其他卡池',
+      subtitle: '其他',
       banner: './assets/banner-1001.webp',
       hardPity: 80,
       hasLimitedUp: false,
-      offBannerKeepsUpPity: false,
       maxTotalPulls: null,
     };
     const name = rawPool?.pool_name || cfg.name;
@@ -685,8 +671,10 @@
         row.luck = pityLuckClass(pity5, cfg.hardPity);
         if (cfg.hasLimitedUp) {
           row.isOff = !row.isUp;
-          if (row.isUp) row.upPity = upPity5;
-          if (row.isUp || !cfg.offBannerKeepsUpPity) upPity5 = 0;
+          if (row.isUp) {
+            row.upPity = upPity5;
+            upPity5 = 0;
+          }
         }
         pity5 = 0;
       } else if (row.star === 4) {
@@ -711,7 +699,7 @@
       avgPity4: count4 ? rows.length / count4 : null,
       currentPity5: pity5,
       currentPity4: pity4,
-      mainPity: cfg.offBannerKeepsUpPity ? upPity5 : pity5,
+      mainPity: cfg.hasLimitedUp ? upPity5 : pity5,
     };
   }
 
@@ -847,8 +835,10 @@
     const url = resolveThumb(item);
     const cls = isMotive(item) ? 'thumb' : 'thumb round';
     const title = label ? ` title="${escHtml(label)}"` : '';
+    const focus = MOTIVE_FOCUS[MOTIVE_ART_MAP[normalizeCnKey(item.name)]];
+    const style = focus ? ` style="object-position: ${focus}%"` : '';
     return url
-      ? `<span class="${cls}"${title}><img src="${url}" alt="${escHtml(label)}" loading="lazy" /></span>`
+      ? `<span class="${cls}"${title}><img src="${url}" alt="${escHtml(label)}"${style} loading="lazy" /></span>`
       : `<span class="${cls} thumb-text"${title}>${escHtml(String(item.name).slice(0, 1))}</span>`;
   }
 
@@ -866,7 +856,7 @@
 
     el.accountLabel.textContent = `UID ${a.roleId}`;
     el.btnAccount.setAttribute('aria-label', `账号 UID ${a.roleId}`);
-    el.accountUpdated.textContent = `${a.region.toUpperCase()} 服${time ? `，更新于 ${time}` : ''}`;
+    el.accountUpdated.textContent = `${formatRegion(a.region)}${time ? `，更新于 ${time}` : ''}`;
     el.accountList.innerHTML = Object.entries(state.store.accounts)
       .map(([uid, acc]) => {
         const total = Object.values(acc.pools || {}).reduce((s, p) => s + (p.records?.length || 0), 0);
@@ -893,28 +883,28 @@
         const isLast = v.max === Infinity;
         const range = isLast ? `${from} 抽以上` : from ? `${from} 到 ${v.max} 抽` : `${v.max} 抽以内`;
         return `
-          <div class="${i === index ? 'on' : ''}" style="flex:${Math.min(v.max, GAUGE_END) - from} 0 0" title="平均 ${range}" ${isLast ? '' : `data-max="${v.max}"`}>${v.cn}</div>`;
+          <div class="${i === index ? 'on' : ''}" style="flex:${Math.min(v.max, GAUGE_END) - from} 0 0" title="平均 ${range}">${v.cn}</div>`;
       }).join('') + marker;
     el.gauge.setAttribute(
       'aria-label',
-      a.total5 ? `平均 ${formatAvg(a.avgPity5)} 抽出一个 5★，属于${verdict.cn}` : '还没有出 5★'
+      a.total5 ? `平均 ${formatAvg(a.avgPity5)} 抽出一个五星，属于${verdict.cn}` : '还没有五星'
     );
   }
 
   function renderStats(a) {
     const winRate = a.limitedFiveCount ? formatPct(a.limitedUpCount, a.limitedFiveCount, 0) : NO_VALUE;
     const items = [
-      ['平均出 5★', formatAvg(a.avgPity5), a.total5 ? '抽' : ''],
-      ['平均出 UP', formatAvg(a.avgUpPity), a.limitedUpCount ? '抽' : ''],
-      ['不歪率', winRate, a.limitedFiveCount ? `${a.limitedUpCount}/${a.limitedFiveCount}` : ''],
-      ['5★', a.total5, formatPct(a.total5, a.total, 1)],
-      ['4★', a.total4, formatPct(a.total4, a.total, 1)],
-      ['总抽数', a.total, ''],
+      ['五星平均', formatAvg(a.avgPity5), a.total5 ? '抽' : '', '平均多少抽出一个五星'],
+      ['UP 平均', formatAvg(a.avgUpPity), a.limitedUpCount ? '抽' : '', '限时池里平均多少抽出一个当期限定'],
+      ['不歪率', winRate, '', `限时池共 ${a.limitedFiveCount} 个五星，其中 ${a.limitedUpCount} 个是当期限定`],
+      ['五星', a.total5, '', `出率 ${formatPct(a.total5, a.total)}`],
+      ['四星', a.total4, '', `出率 ${formatPct(a.total4, a.total)}`],
+      ['累计破幕', a.total, '', '所有卡池加起来的抽数'],
     ];
     el.stats.innerHTML = items
       .map(
-        ([label, value, unit]) => `
-        <div>
+        ([label, value, unit, note]) => `
+        <div title="${note}">
           <dt>${label}</dt>
           <dd>${value}${unit ? `<small>${unit}</small>` : ''}</dd>
         </div>`
@@ -946,7 +936,7 @@
     return `<li><button type="button" ${attrs} data-five="${state.analysis.fives.indexOf(f)}" aria-label="${label}">${body}</button></li>`;
   }
 
-  // 每金抽数：一个卡池一栏，栏内由近到远
+  // 五星登场：一个卡池一栏，栏内由近到远
   function renderFives(a) {
     const columns = a.pools.filter((p) => p.fiveStars.length);
     el.legend.hidden = !columns.length;
@@ -959,11 +949,11 @@
         .map(
           (p) => `
         <section class="fives-col">
-          <h3><span class="plaque tag">${escHtml(p.name)}</span><small>平均<b>${formatAvg(p.avgPity5)}</b></small></h3>
+          <h3><span class="plaque tag">${escHtml(p.name)}</span><small>平均<b>${formatAvg(p.avgPity5)}</b><span>抽</span></small></h3>
           <ul>${p.fiveStars.map(renderFive).join('')}</ul>
         </section>`
         )
-        .join('') || '<p class="fives-none">还没有出 5★。出金以后，每一金花了多少抽会按卡池列在这里。</p>';
+        .join('') || '<p class="fives-none">还没有五星登场。抽到以后，每个花了多少抽会按卡池列在这里。</p>';
 
     layoutFives();
     selectFive(a.fives.find((f) => f.isUp && resolveRole(f)) || a.fives.find(resolveRole));
@@ -1017,17 +1007,16 @@
       .map((p) => {
         const left = Math.max(p.hardPity - p.mainPity, 0);
         const width = Math.min((p.mainPity / p.hardPity) * 100, 100).toFixed(1);
-        const sinceLast = p.mainPity === p.currentPity5 ? '' : `<span>，距上金 ${p.currentPity5}</span>`;
-        const title = p.offBannerKeepsUpPity ? ` title="歪了不重置，距上金 ${p.currentPity5} 抽"` : '';
+        const title = p.hasLimitedUp ? ` title="歪了不重置，出了当期限定才从头数"` : '';
         return `
           <div class="plaque ${p === nearest ? 'cream' : ''}"${title}>
             <div class="pity-row">
               <div>
                 <h2>${escHtml(p.name)}</h2>
-                <p>已垫 ${p.mainPity} / ${p.hardPity}${sinceLast}</p>
+                <p>已垫 ${p.mainPity} / ${p.hardPity}</p>
               </div>
               <div class="pity-left">
-                <span class="long">${p.hasLimitedUp ? '距 UP 保底' : '距 5★ 保底'}</span><span class="short">还差</span><b>${left}</b>抽
+                <span class="long">${p.hasLimitedUp ? '距 UP 保底' : '距五星保底'}</span><span class="short">还差</span><b>${left}</b>抽
               </div>
             </div>
             <div class="pity-bar"><i style="width:${width}%"></i></div>
@@ -1036,7 +1025,7 @@
       .join('');
   }
 
-  // ---------- 渲染：卡池 ----------
+  // ---------- 渲染：破幕 ----------
 
   function renderPoolCard(p) {
     const recent = p.fiveStars.slice(0, 7);
@@ -1044,21 +1033,21 @@
     const fourStars = new Map([...p.rows].reverse().filter((r) => r.star === 4).map((r) => [r.name, r]));
     const fourImages = [...fourStars.values()].filter(resolveThumb).slice(0, 6);
     const facts = [
-      ['5★ 平均', p.fiveStars.length ? `${formatAvg(p.avgPity5)} 抽` : NO_VALUE],
-      ['5★ 出率', formatPct(p.fiveStars.length, p.total)],
-      ['4★ 平均', p.count4 ? `${formatAvg(p.avgPity4)} 抽` : NO_VALUE],
-      ['4★ 保底', `${p.currentPity4} / 10`],
+      ['五星平均', p.fiveStars.length ? `${formatAvg(p.avgPity5)} 抽` : NO_VALUE],
+      ['五星出率', formatPct(p.fiveStars.length, p.total)],
+      ['四星平均', p.count4 ? `${formatAvg(p.avgPity4)} 抽` : NO_VALUE],
+      ['四星保底', `${p.currentPity4} / 10`],
     ];
 
     const sinceLast =
       recent.length && !p.isFinished
-        ? `<div class="pool-since" title="上一个 5★ 之后又抽了 ${p.currentPity5} 抽"><i>距上金</i><b>${p.currentPity5}</b></div>`
+        ? `<div class="pool-since" title="上一个五星之后又抽了 ${p.currentPity5} 抽"><i>当前</i><b>${p.currentPity5}</b></div>`
         : '';
     const fivesHtml = recent
       .map((f) => {
         const name = escHtml(f.name);
         return `
-          <button class="${f.isOff ? 'is-off' : ''}" type="button" data-find="${name}" title="在明细里查看${name}" aria-label="${name}，${f.pity} 抽，在明细里查看">
+          <button class="${f.isOff ? 'is-off' : ''}" type="button" data-find="${name}" title="在记录里查看${name}" aria-label="${name}，${f.pity} 抽，在记录里查看">
             ${renderThumb(f)}
             <b>${f.pity}${f.isOff ? '<em>歪</em>' : ''}</b>
           </button>`;
@@ -1082,7 +1071,7 @@
               ${facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
             </dl>
             <div class="pool-fives">
-              ${sinceLast}${fivesHtml || '<p>还没有出 5★</p>'}
+              ${sinceLast}${fivesHtml || '<p>还没有五星登场</p>'}
               ${more > 0 ? `<span>还有 ${more} 个</span>` : ''}
             </div>
             <div class="pool-fours">
@@ -1099,11 +1088,11 @@
   }
 
   function renderPoolRow(p) {
-    let text = '还没有记录';
+    let text = '尚未破幕';
     if (p.total) {
       const cap = p.maxTotalPulls ? ` / ${p.maxTotalPulls}` : '';
       const avg = p.fiveStars.length ? `，平均 ${formatAvg(p.avgPity5)} 抽` : '';
-      text = `${p.isFinished ? `${p.total} 抽已抽完` : `已抽 ${p.total}${cap} 抽`}，5★ ${p.fiveStars.length} 个${avg}`;
+      text = `${p.isFinished ? `${p.total} 抽已抽完` : `已抽 ${p.total}${cap} 抽`}，五星 ${p.fiveStars.length} 个${avg}`;
     }
     return `
       <li>
@@ -1126,7 +1115,7 @@
     el.poolRest.innerHTML = rest.map(renderPoolRow).join('');
   }
 
-  // ---------- 渲染：明细 ----------
+  // ---------- 渲染：记录 ----------
 
   function resetFilters() {
     state.filterPool = 'all';
@@ -1259,7 +1248,7 @@
     if (!a) return;
 
     const lines = [
-      `【白银之城 · 破幕战绩】UID ${a.roleId} (${a.region.toUpperCase()})`,
+      `【白银之城 · 破幕战绩】UID ${a.roleId}（${formatRegion(a.region)}）`,
       `总计 ${a.total} 抽｜5★ ${a.total5} 个（均 ${a.total5 ? formatAvg(a.avgPity5) : '-'} 抽，出率 ${formatPct(a.total5, a.total)}）｜4★ ${a.total4} 个`,
     ];
     for (const p of a.pools) {

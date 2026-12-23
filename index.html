@@ -72,8 +72,8 @@
 
       <nav class="nav-links" id="nav-links" aria-label="页面导航" hidden>
         <a class="nav-item active" href="#top">总览<i aria-hidden="true">OVERVIEW</i></a>
-        <a class="nav-item" href="#sec-banners">卡池<i aria-hidden="true">BANNERS</i></a>
-        <a class="nav-item" href="#sec-records">明细<i aria-hidden="true">RECORDS</i></a>
+        <a class="nav-item" href="#sec-banners">破幕<i aria-hidden="true">REVELATION</i></a>
+        <a class="nav-item" href="#sec-records">记录<i aria-hidden="true">RECORDS</i></a>
       </nav>
 
       <div class="toolbar">
@@ -135,15 +135,15 @@
           <h1>破幕档案</h1>
           <span class="plaque cream tag">大幕方启，虚实有迹</span>
         </div>
-        <p class="intro-lead">导入《白银之城》的抽卡记录，就能看到每金抽数、各池保底和出金明细。记录只保存在你的浏览器里。</p>
+        <p class="intro-lead">导入《白银之城》的破幕记录，看看每个五星花了多少抽、离保底还有多远。记录只保存在你的浏览器里。</p>
 
         <section class="case" aria-label="从游戏获取记录">
           <header class="case-head">
-            <h2>从游戏获取记录<small>需要 Windows 电脑</small></h2>
+            <h2>从游戏获取记录</h2>
           </header>
           <ol class="intro-steps">
-            <li>在这台电脑上登录过一次《白银之城》，不用打开游戏</li>
-            <li>打开 Windows PowerShell，粘贴并运行下面的命令</li>
+            <li>在 Windows 电脑上登录过一次《白银之城》，不用打开游戏</li>
+            <li>在同一台电脑上打开 PowerShell，粘贴并运行下面的命令</li>
             <li>等几秒，脚本会自动打开本页并导入记录</li>
           </ol>
           <div class="command">
@@ -151,7 +151,7 @@
             <button class="plaque cream btn" type="button" data-copy-command>复制命令</button>
           </div>
           <p class="note">
-            只在本机直连官方接口，不改代理、不装证书、不上传登录凭证。<a href="./fetch_gacha.ps1" download="fetch_gacha.ps1">查看脚本源码</a>
+            脚本只在本机连接官方接口，不上传登录凭证。<a href="./fetch_gacha.ps1" download="fetch_gacha.ps1">查看脚本源码</a>
           </p>
           <div class="intro-actions">
             <span>已经有记录了？</span>
@@ -169,9 +169,9 @@
         </div>
         <div class="gauge" id="gauge" role="img"></div>
         <dl class="stats" id="stats"></dl>
-        <section class="case" id="fives" aria-label="每金抽数">
+        <section class="case" id="fives" aria-label="五星登场">
           <header class="case-head">
-            <h2>每金抽数<small>由近到远</small></h2>
+            <h2>五星登场</h2>
             <div class="legend" id="legend">
               <span class="lucky"><i></i>欧</span>
               <span class="normal"><i></i>平</span>
@@ -190,7 +190,7 @@
 
       <section class="wrap section" id="sec-banners">
         <header class="section-head">
-          <h2>卡池</h2>
+          <h2>破幕</h2>
           <svg class="flourish" viewBox="0 0 430 50" aria-hidden="true"><use href="#i-flourish" /><use href="#i-arcs" /></svg>
         </header>
         <div class="pool-grid" id="pool-cards"></div>
@@ -199,7 +199,7 @@
 
       <section class="wrap section" id="sec-records">
         <header class="section-head">
-          <h2>明细</h2>
+          <h2>记录</h2>
           <svg class="flourish" viewBox="0 0 430 50" aria-hidden="true"><use href="#i-flourish" /></svg>
         </header>
         <div class="filters">
@@ -219,7 +219,7 @@
     </div>
   </main>
 
-  <footer class="footer">纯前端本地分析。游戏美术素材版权归乐元素《白银之城》官方所有</footer>
+  <footer class="footer">玩家自制工具，游戏素材版权归乐元素《白银之城》所有</footer>
 
   <!-- 导入弹窗 -->
   <dialog class="sheet" id="import-dialog" aria-labelledby="import-title">
@@ -245,12 +245,12 @@
         <button class="plaque btn" type="button" data-pick-file>选择 JSON 文件</button>
         <button class="plaque btn primary" id="btn-confirm-import" type="button">导入粘贴的内容</button>
       </div>
-      <p class="note">也可以把文件拖进页面，或在页面上直接按 Ctrl+V。重复导入会自动去重。</p>
+      <p class="note">可以重复导入，已有的记录不会重复计算。</p>
     </div>
   </dialog>
 
   <input id="file-input" type="file" accept=".json,application/json" hidden />
-  <div class="drop-overlay" id="drop-overlay" hidden><p class="plaque cream">松开鼠标，导入抽卡记录</p></div>
+  <div class="drop-overlay" id="drop-overlay" hidden><p class="plaque cream">松开鼠标，导入记录</p></div>
   <div role="status" aria-live="polite"><div class="plaque toast" id="toast" hidden></div></div>
 
   <script src="./app.js"></script>

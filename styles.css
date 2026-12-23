@@ -651,14 +651,6 @@ img {
   background: rgba(214, 216, 240, 0.25);
 }
 
-.gauge div::after {
-  content: attr(data-max);
-  float: right;
-  color: #a9a8bb;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-
 .gauge .on {
   color: var(--cream);
   font-weight: 700;
@@ -721,7 +713,7 @@ img {
   font: 400 13px var(--font-sans);
 }
 
-/* 半透明案卷，用在每金抽数和首次访问的指引上 */
+/* 半透明案卷，用在五星登场和首次访问的指引上 */
 .case {
   position: relative;
   padding: 11px 14px 9px;
@@ -744,13 +736,6 @@ img {
   font: 900 19px/1.3 var(--font-serif);
   letter-spacing: 0.03em;
   white-space: nowrap;
-}
-
-.case-head small {
-  margin-left: 10px;
-  color: #b5b4c6;
-  font: 400 13px var(--font-sans);
-  letter-spacing: 0;
 }
 
 .legend {
@@ -784,7 +769,7 @@ img {
   --c-tip: #f59bae;
 }
 
-/* 每金抽数：一个卡池一栏。--rows 由脚本写入，行高随屏幕高度舒展 */
+/* 五星登场：一个卡池一栏。--rows 由脚本写入，行高随屏幕高度舒展 */
 #fives {
   --row: clamp(43px, calc((100vh - 560px) / var(--rows)), 70px);
   --face-size: clamp(32px, calc(var(--row) - 14px), 46px);
@@ -859,6 +844,10 @@ img {
   color: #fff;
   font: 900 16px/1 var(--font-serif);
   font-variant-numeric: lining-nums;
+}
+
+.fives-col h3 small span {
+  margin-left: 4px;
 }
 
 .five {
@@ -1525,7 +1514,7 @@ button.five:hover {
 }
 
 /* ==========================================================================
-   明细
+   记录
    ========================================================================== */
 
 .filters {
@@ -1910,7 +1899,7 @@ button.five:hover {
   }
 
   .nav-links {
-    gap: 30px;
+    gap: 38px;
   }
 
   .hero {
@@ -1968,10 +1957,6 @@ button.five:hover {
     padding-inline: 18px;
   }
 
-  .pity p span {
-    display: none;
-  }
-
   .pity-left b {
     font-size: 38px;
   }
@@ -2009,7 +1994,7 @@ button.five:hover {
   }
 
   .nav-links {
-    gap: 26px;
+    gap: 36px;
   }
 
   .toolbar {
@@ -2322,19 +2307,24 @@ button.five:hover {
   }
 }
 
-/* 顶栏放不下站名，标尺也放不下分档数字 */
-@media (max-width:760px) {
-  .brand-name {
+/* 三栏并排时，栏头放不下单位 */
+@media (min-width:620px) and (max-width:1100px) {
+  .cols-3 h3 small span,
+  .cols-5 h3 small span,
+  .cols-6 h3 small span {
     display: none;
   }
+}
 
-  .gauge div::after {
+/* 顶栏放不下站名 */
+@media (max-width:760px) {
+  .brand-name {
     display: none;
   }
 }
 
 /* ==========================================================================
-   手机：保底排在每金抽数前面，卡池一段接一段（断点与 app.js 里的 isPhone 一致）
+   手机：保底排在五星登场前面，卡池一段接一段（断点与 app.js 里的 isPhone 一致）
    ========================================================================== */
 
 @media (max-width:619px) {
@@ -2421,10 +2411,6 @@ button.five:hover {
 
   .case {
     padding: 11px 12px 8px;
-  }
-
-  #fives .case-head small {
-    display: none;
   }
 
   #fives {
@@ -2654,11 +2640,6 @@ button.five:hover {
   .pity.many .pity-left b {
     margin: 0 2px;
     font-size: 23px;
-  }
-
-  .intro .case-head small {
-    display: block;
-    margin-left: 0;
   }
 
   .pool-facts {
