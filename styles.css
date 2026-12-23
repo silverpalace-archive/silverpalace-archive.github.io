@@ -769,85 +769,173 @@ img {
   --c-tip: #f59bae;
 }
 
-/* 五星登场：一个卡池一栏。--rows 由脚本写入，行高随屏幕高度舒展 */
-#fives {
-  --row: clamp(43px, calc((100vh - 560px) / var(--rows)), 70px);
-  --face-size: clamp(32px, calc(var(--row) - 14px), 46px);
-}
-
-.fives-cols {
-  display: grid;
-  gap: 10px 24px;
-}
-
-.fives-cols.cols-2,
-.fives-cols.cols-4 {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.fives-cols.cols-3,
-.fives-cols.cols-5,
-.fives-cols.cols-6 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.fives-col {
-  position: relative;
-}
-
-.fives-col::before {
-  content: "";
+/* 翻页箭头，照官网角色页头像条两端的圆钮 */
+.pager {
   position: absolute;
   top: 5px;
-  bottom: 3px;
-  left: -12px;
-  border-left: 1px solid rgba(201, 203, 228, 0.2);
-}
-
-.cols-1 .fives-col::before,
-.cols-2 .fives-col:nth-child(2n+1)::before,
-.cols-4 .fives-col:nth-child(2n+1)::before,
-.cols-3 .fives-col:nth-child(3n+1)::before,
-.cols-5 .fives-col:nth-child(3n+1)::before,
-.cols-6 .fives-col:nth-child(3n+1)::before {
-  display: none;
-}
-
-.fives-col h3 {
+  right: 11px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 2px 0 6px;
-  font: inherit;
-}
-
-.fives-col h3 .tag {
-  --fill: #31333f;
-  --on: #f1f0f7;
-  height: 25px;
-  padding: 0 10px;
-  box-shadow: inset 0 0 0 1px rgba(214, 214, 228, 0.22);
-  font: 900 14px/1 var(--font-serif);
-  letter-spacing: 0.03em;
-}
-
-.fives-col h3 small {
-  color: #c6c5d5;
-  font-size: 13px;
+  gap: 7px;
+  font: 900 15px/1 var(--font-serif);
+  font-variant-numeric: lining-nums;
   white-space: nowrap;
 }
 
-.fives-col h3 b {
-  margin-left: 5px;
-  color: #fff;
-  font: 900 16px/1 var(--font-serif);
-  font-variant-numeric: lining-nums;
+.pager.idle {
+  visibility: hidden;
 }
 
-.fives-col h3 small span {
-  margin-left: 4px;
+.pager button {
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.pager button:hover {
+  transform: scale(1.08);
+}
+
+.pager svg {
+  width: 36px;
+  height: 36px;
+}
+
+.pager button:last-child svg {
+  transform: rotate(180deg);
+}
+
+/* 五星登场：左边的目录一个卡池一张页签，右边是选中的卡池。--rows 由脚本写入，行高随屏幕高度舒展 */
+#fives {
+  --row: clamp(43px, calc((100vh - 560px) / var(--rows)), 64px);
+  --face-size: clamp(32px, calc(var(--row) - 14px), 46px);
+  --line: rgba(201, 203, 228, 0.18);
+  overflow: hidden;
+  padding: 11px 0 0;
+}
+
+#fives .case-head {
+  padding-inline: 18px;
+}
+
+/* 右边留给翻页钮，图例跟在标题后面 */
+#fives.paged .case-head {
+  justify-content: flex-start;
+  gap: 24px;
+}
+
+.fives-body {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+}
+
+.fives-tabs {
+  display: grid;
+  grid-auto-rows: var(--row);
+  align-content: start;
+  padding-bottom: 8px;
+  border-right: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(214, 216, 240, 0.08), rgba(214, 216, 240, 0.02));
+}
+
+.fives-tabs button {
+  --r: 11px;
+  --lobe-w: 5px;
+  --lobe-h: 17px;
+  --fill: transparent;
+  --edge: transparent;
+  --on: #c3c2d3;
+  margin: clamp(1px, calc((var(--row) - 38px) / 4), 4px) 10px;
+  padding: 0 12px;
+  text-align: left;
+  transition: color 0.2s;
+}
+
+.fives-tabs button:hover {
+  --on: #fff;
+}
+
+.fives-tabs [aria-selected="true"],
+.fives-tabs [aria-selected="true"]:hover {
+  --fill: var(--cream-fill);
+  --edge: #f7f0d8;
+  --on: var(--cream-ink);
+}
+
+.fives-tabs b,
+.fives-tabs small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fives-tabs b {
+  font: 900 16px/1.3 var(--font-serif);
+  letter-spacing: 0.03em;
+}
+
+.fives-tabs small {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.fives-panel {
+  position: relative;
+}
+
+.fives-deco {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  color: #d6d8f0;
+  font: 400 clamp(38px, calc(var(--row) * 0.94), 58px)/1 var(--font-deco);
+  letter-spacing: -0.02em;
+  opacity: 0.1;
+}
+
+/* 最上面一行的线和标题栏的线重合，裁掉 */
+.fives-list {
+  position: relative;
+  display: grid;
+  grid-auto-rows: var(--row);
+  align-content: start;
+  min-height: calc(var(--rows) * var(--row) + 8px);
+  clip-path: inset(1px 0 0);
+}
+
+.fives-list.split {
+  grid-template: repeat(var(--rows), var(--row)) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+}
+
+.fives-list.split::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  border-left: 1px solid var(--line);
+}
+
+/* 换卡池或翻页时逐行滑入，照官网阵营页的角色卡 */
+.fives-list li {
+  animation: five-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 25ms) backwards;
+}
+
+.five-bar i {
+  animation: bar-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 25ms + 0.1s) backwards;
+}
+
+@keyframes five-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+@keyframes bar-in {
+  from {
+    width: 0;
+  }
 }
 
 .five {
@@ -859,14 +947,18 @@ img {
   align-items: center;
   width: 100%;
   height: var(--row);
-  padding: 0 3px 0 6px;
-  border-top: 1px solid rgba(201, 203, 228, 0.17);
+  padding: 0 16px 0 14px;
+  border-top: 1px solid var(--line);
   text-align: left;
   transition: background 0.2s;
 }
 
 button.five:hover {
   background: rgba(246, 237, 204, 0.07);
+}
+
+.five:focus-visible {
+  outline-offset: -3px;
 }
 
 .five[aria-pressed="true"] {
@@ -940,36 +1032,15 @@ button.five:hover {
   clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%);
 }
 
-.cols-1 .five {
+.fives-list:not(.split) .five {
   grid-template: "face name bar cost" auto / var(--face-size) var(--name-w) minmax(0, 1fr) 40px;
   gap: 12px;
 }
 
 .fives-none {
-  padding: 22px 6px 20px;
-  border-top: 1px solid rgba(201, 203, 228, 0.17);
+  padding: 22px 18px 24px;
+  border-top: 1px solid var(--line);
   color: #cfcedd;
-}
-
-.fives-more {
-  --r: 10px;
-  --lobe-w: 5px;
-  --lobe-h: 14px;
-  --fill: #2a2c38;
-  --on: #e9e7f2;
-  display: block;
-  height: 30px;
-  margin: 10px auto 3px;
-  padding: 0 18px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.cols-5 + .fives-more {
-  position: absolute;
-  right: calc(16.6% - 58px);
-  bottom: 22px;
-  margin: 0;
 }
 
 /* 当前保底：最接近保底的一池用米色 */
@@ -1931,17 +2002,22 @@ button.five:hover {
     --face-size: clamp(30px, calc(var(--row) - 14px), 36px);
   }
 
-  .fives-cols {
-    column-gap: 18px;
+  .fives-body {
+    grid-template-columns: 114px minmax(0, 1fr);
   }
 
-  .fives-col::before {
-    left: -9px;
+  .fives-tabs button {
+    margin-inline: 8px;
+    padding-inline: 9px;
+  }
+
+  .fives-tabs b {
+    font-size: 15px;
   }
 
   .five {
     column-gap: 8px;
-    padding-left: 4px;
+    padding: 0 10px;
   }
 
   .five-name {
@@ -2107,17 +2183,13 @@ button.five:hover {
     --face-size: clamp(32px, calc(var(--row) - 14px), 46px);
   }
 
-  .fives-cols {
-    column-gap: 28px;
-  }
-
-  .fives-col::before {
-    left: -14px;
+  .fives-body {
+    grid-template-columns: 132px minmax(0, 1fr);
   }
 
   .five {
     column-gap: 10px;
-    padding-left: 6px;
+    padding: 0 16px 0 14px;
   }
 
   .five-name {
@@ -2307,15 +2379,6 @@ button.five:hover {
   }
 }
 
-/* 三栏并排时，栏头放不下单位 */
-@media (min-width:620px) and (max-width:1100px) {
-  .cols-3 h3 small span,
-  .cols-5 h3 small span,
-  .cols-6 h3 small span {
-    display: none;
-  }
-}
-
 /* 顶栏放不下站名 */
 @media (max-width:760px) {
   .brand-name {
@@ -2324,7 +2387,7 @@ button.five:hover {
 }
 
 /* ==========================================================================
-   手机：保底排在五星登场前面，卡池一段接一段（断点与 app.js 里的 isPhone 一致）
+   手机：保底排在五星登场前面，卡池页签横排在列表上方（断点与 app.js 里的 isPhone 一致）
    ========================================================================== */
 
 @media (max-width:619px) {
@@ -2419,34 +2482,82 @@ button.five:hover {
     order: 2;
   }
 
-  .fives-cols.fives-cols {
+  #fives .case-head {
+    padding-inline: 14px;
+  }
+
+  .fives-body {
     grid-template-columns: 1fr;
-    gap: 2px;
   }
 
-  .fives-cols .fives-col::before {
-    display: none;
+  .fives-tabs {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-rows: 44px;
+    gap: 5px 12px;
+    padding: 7px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
 
-  .fives-col h3 {
-    height: 34px;
-    border-top: 1px solid rgba(201, 203, 228, 0.17);
+  .fives-tabs button {
+    margin: 0;
+    padding: 0;
+    text-align: center;
   }
 
-  .fives-cols .five {
+  .fives-tabs b {
+    font-size: clamp(13px, 3.9vw, 15px);
+  }
+
+  .tabs-4 {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .tabs-4 small {
+    font-size: clamp(11px, 3.1vw, 12px);
+  }
+
+  .tabs-5,
+  .tabs-6 {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .tabs-5 button,
+  .tabs-6 button {
+    grid-column: span 2;
+  }
+
+  .tabs-5 button:nth-child(n+4) {
+    grid-column: span 3;
+  }
+
+  .fives-deco {
+    bottom: 10px;
+    font-size: min(40px, 10.6vw);
+  }
+
+  #fives.paged .case-head {
+    justify-content: space-between;
+  }
+
+  .pager {
+    position: static;
+    justify-content: center;
+    gap: 14px;
+    padding-bottom: 7px;
+  }
+
+  .fives-list .five.five {
     grid-template: "face name bar cost" auto / var(--face-size) var(--name-w) minmax(0, 1fr) 34px;
     gap: 10px;
+    padding: 0 14px 0 12px;
   }
 
-  .fives-cols .five-cost {
+  .fives-list .five-cost {
     font-size: 19px;
-  }
-
-  .cols-5 + .fives-more {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    margin: 10px auto 3px;
   }
 
   .pity,
@@ -2580,6 +2691,10 @@ button.five:hover {
 }
 
 @media (max-width:359px) {
+  .tabs-4 small span {
+    display: none;
+  }
+
   .topbar-inner {
     gap: 8px;
     padding-inline: 14px;

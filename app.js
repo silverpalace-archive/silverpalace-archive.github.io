@@ -165,6 +165,7 @@
     {
       id: '2001',
       name: '限时剧目',
+      deco: 'Repertoire',
       subtitle: '限定角色',
       banner: './assets/banner-2001.webp',
       hardPity: 100,
@@ -174,6 +175,7 @@
     {
       id: '3001',
       name: '限时独白',
+      deco: 'Monologue',
       subtitle: '限定动机',
       banner: './assets/banner-3001.webp',
       hardPity: 80,
@@ -183,6 +185,7 @@
     {
       id: '1001',
       name: '固定剧目',
+      deco: 'Repertoire',
       subtitle: '常驻角色',
       banner: './assets/banner-1001.webp',
       hardPity: 80,
@@ -192,6 +195,7 @@
     {
       id: '1002',
       name: '固定独白',
+      deco: 'Monologue',
       subtitle: '常驻动机',
       banner: './assets/banner-1002.webp',
       hardPity: 80,
@@ -201,6 +205,7 @@
     {
       id: '4001',
       name: '首演剧目',
+      deco: 'Repertoire',
       subtitle: '新手角色',
       banner: './assets/banner-4001.webp',
       hardPity: 50,
@@ -241,7 +246,8 @@
   const state = {
     store: { activeUid: '', accounts: {} },
     analysis: null,
-    fivesOpen: false,
+    fivePool: '',
+    fiveFrom: 0,
     filterPool: 'all',
     filterStar: 'high',
     sortDesc: true,
@@ -274,8 +280,14 @@
     stats: document.getElementById('stats'),
     fives: document.getElementById('fives'),
     legend: document.getElementById('legend'),
-    fivesCols: document.getElementById('fives-cols'),
-    btnFives: document.getElementById('btn-fives'),
+    fivesPager: document.getElementById('fives-pager'),
+    fivesPage: document.getElementById('fives-page'),
+    fivesBody: document.getElementById('fives-body'),
+    fivesTabs: document.getElementById('fives-tabs'),
+    fivesPanel: document.getElementById('fives-panel'),
+    fivesDeco: document.getElementById('fives-deco'),
+    fivesList: document.getElementById('fives-list'),
+    fivesNone: document.getElementById('fives-none'),
     pity: document.getElementById('pity'),
     dashboard: document.getElementById('dashboard'),
     paperDraft: document.getElementById('paper-draft'),
@@ -635,6 +647,7 @@
     const cfg = POOL_MAP[poolId] || {
       id: poolId,
       name: `卡池 ${poolId}`,
+      deco: '',
       subtitle: '其他',
       banner: './assets/banner-1001.webp',
       hardPity: 80,
@@ -936,58 +949,93 @@
     return `<li><button type="button" ${attrs} data-five="${state.analysis.fives.indexOf(f)}" aria-label="${label}">${body}</button></li>`;
   }
 
-  // 五星登场：一个卡池一栏，栏内由近到远
+  const poolsWithFive = () => state.analysis.pools.filter((p) => p.fiveStars.length);
+
+  // 立绘优先用最近的当期限定，没有就用最近一个有立绘的
+  const findFeatured = (fives) => fives.find((f) => f.isUp && resolveRole(f)) || fives.find(resolveRole);
+
+  // 五星登场：一个卡池一张页签，点开后由近到远列
   function renderFives(a) {
-    const columns = a.pools.filter((p) => p.fiveStars.length);
-    el.legend.hidden = !columns.length;
-    const longest = Math.max(0, ...a.fives.map((f) => f.name.length * 15.5 + (f.isUp || f.isOff ? 45 : 0)));
+    const pools = poolsWithFive();
+    el.legend.hidden = !pools.length;
+    el.fivesBody.hidden = !pools.length;
+    el.fivesNone.hidden = Boolean(pools.length);
+    el.fivesPager.hidden = true;
 
-    el.fivesCols.className = `fives-cols cols-${Math.min(columns.length, 6)}`;
-    el.fivesCols.style.setProperty('--name-w', `${Math.min(Math.max(longest, 92), 142)}px`);
-    el.fivesCols.innerHTML =
-      columns
-        .map(
-          (p) => `
-        <section class="fives-col">
-          <h3><span class="plaque tag">${escHtml(p.name)}</span><small>平均<b>${formatAvg(p.avgPity5)}</b><span>抽</span></small></h3>
-          <ul>${p.fiveStars.map(renderFive).join('')}</ul>
-        </section>`
-        )
-        .join('') || '<p class="fives-none">还没有五星登场。抽到以后，每个花了多少抽会按卡池列在这里。</p>';
+    el.fivesTabs.className = `fives-tabs tabs-${Math.min(pools.length, 6)}`;
+    el.fivesTabs.innerHTML = pools
+      .map(
+        (p) => `
+        <button class="plaque" type="button" role="tab" id="five-tab-${escHtml(p.id)}" data-pool="${escHtml(p.id)}" aria-controls="fives-panel" title="${p.fiveStars.length} 个五星">
+          <b>${escHtml(p.name)}</b><small><span>平均 </span>${formatAvg(p.avgPity5)} 抽</small>
+        </button>`
+      )
+      .join('');
 
-    layoutFives();
-    selectFive(a.fives.find((f) => f.isUp && resolveRole(f)) || a.fives.find(resolveRole));
+    const featured = findFeatured(a.fives);
+    if (pools.length) openFivePool(featured ? featured.poolId : pools[0].id);
+    if (!featured) showDetective();
   }
 
-  // 首屏放得下多少行就先显示多少行，其余收在按钮里
-  function layoutFives() {
-    const lists = [...el.fivesCols.querySelectorAll('ul')];
-    const count = lists.length;
-    const lines = isPhone.matches ? count : Math.ceil(count / (count === 4 ? 2 : 3));
-    const isShort = window.innerHeight < 820;
-    let limit = isShort ? 4 : 6;
-    if (lines > 1) limit = isShort ? 2 : 3;
-    if (isPhone.matches) limit = count > 2 ? 3 : 6;
-    if (state.fivesOpen) limit = Infinity;
-
-    const longest = Math.max(0, ...lists.map((ul) => ul.children.length));
-    for (const ul of lists) {
-      [...ul.children].forEach((li, i) => {
-        li.hidden = i >= limit;
-      });
+  function openFivePool(poolId) {
+    const { fiveStars, deco } = state.analysis.pools.find((p) => p.id === poolId);
+    state.fivePool = poolId;
+    state.fiveFrom = 0;
+    for (const tab of el.fivesTabs.children) {
+      const isOn = tab.dataset.pool === poolId;
+      tab.setAttribute('aria-selected', String(isOn));
+      tab.tabIndex = isOn ? 0 : -1;
+      if (isOn) el.fivesPanel.setAttribute('aria-labelledby', tab.id);
     }
-    el.fives.style.setProperty('--rows', Math.max(Math.min(longest, limit) * lines + lines - 1, 1));
-    el.btnFives.hidden = !state.fivesOpen && longest <= limit;
-    el.btnFives.textContent = state.fivesOpen ? '收起' : `展开全部 ${state.analysis?.total5} 个`;
+    const nameWidth = Math.max(...fiveStars.map((f) => f.name.length * 15.5 + (f.isUp || f.isOff ? 45 : 0)));
+    el.fivesList.style.setProperty('--name-w', `${Math.min(Math.max(nameWidth, 92), 142)}px`);
+    el.fivesList.innerHTML = fiveStars.map(renderFive).join('');
+    el.fivesDeco.textContent = deco;
+    layoutFives();
+
+    // 右边的立绘跟着卡池换，动机池没有立绘就保持不动
+    const featured = findFeatured(fiveStars);
+    if (featured) selectFive(featured);
+  }
+
+  // 一列放不下的卡池排成两列，两列还放不下就翻页
+  function layoutFives(turn = 0) {
+    if (!state.fivePool) return;
+    const pools = poolsWithFive();
+    // 页签竖着排，右边的行数不能比页签少
+    const rows = isPhone.matches ? 8 : Math.max(window.innerHeight < 820 ? 4 : 6, pools.length);
+    const pageSize = (p) => (isPhone.matches || p.fiveStars.length <= rows ? rows : rows * 2);
+    const longest = Math.max(...pools.map((p) => p.fiveStars.length));
+    const height = Math.max(Math.min(longest, rows), isPhone.matches ? 1 : pools.length);
+
+    const items = [...el.fivesList.children];
+    const size = pageSize(pools.find((p) => p.id === state.fivePool));
+    const pages = Math.ceil(items.length / size);
+    const page = (Math.floor(state.fiveFrom / size) + turn + pages) % pages;
+    state.fiveFrom = page * size;
+    items.forEach((li, i) => {
+      li.hidden = Math.floor(i / size) !== page;
+      li.style.setProperty('--i', i % size);
+    });
+
+    el.fivesTabs.setAttribute('aria-orientation', isPhone.matches ? 'horizontal' : 'vertical');
+    el.fivesList.classList.toggle('split', size > rows);
+    el.fives.style.setProperty('--rows', height);
+    // 列表下面空出两行以上才垫英文暗纹
+    el.fivesDeco.hidden = height - Math.min(items.length - state.fiveFrom, size) < 2;
+    // 只要有一个卡池要翻页就留出位置，切换时版面不会跳
+    el.fivesPager.hidden = pools.every((p) => p.fiveStars.length <= pageSize(p));
+    el.fivesPager.classList.toggle('idle', pages === 1);
+    el.fives.classList.toggle('paged', !el.fivesPager.hidden);
+    el.fivesPage.textContent = `${page + 1} / ${pages}`;
   }
 
   function selectFive(five) {
     const index = String(state.analysis.fives.indexOf(five));
-    el.fivesCols.querySelectorAll('[data-five]').forEach((btn) => {
+    el.fivesList.querySelectorAll('[data-five]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.five === index));
     });
-    if (five) showFigure(resolveRole(five), five.name);
-    else showDetective();
+    showFigure(resolveRole(five), five.name);
   }
 
   function renderPity(a) {
@@ -1201,7 +1249,7 @@
     const account = state.store.accounts[state.store.activeUid];
     const a = account ? analyzeAccount(account) : null;
     state.analysis = a;
-    state.fivesOpen = false;
+    state.fivePool = '';
     resetFilters();
 
     el.emptyState.hidden = Boolean(a);
@@ -1543,20 +1591,35 @@
       localStorage.setItem(THEME_KEY, next);
     });
 
-    el.fivesCols.addEventListener('click', (e) => {
+    el.fivesTabs.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-pool]');
+      if (tab && tab.dataset.pool !== state.fivePool) openFivePool(tab.dataset.pool);
+    });
+    el.fivesTabs.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tabs = [...el.fivesTabs.children];
+      const at = tabs.indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: -1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const tab = tabs.at(to % tabs.length);
+      tab.focus();
+      openFivePool(tab.dataset.pool);
+    });
+    el.fivesPager.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-turn]');
+      if (btn) layoutFives(Number(btn.dataset.turn));
+    });
+    el.fivesList.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-five]');
       if (btn) selectFive(state.analysis.fives[btn.dataset.five]);
-    });
-    el.btnFives.addEventListener('click', () => {
-      state.fivesOpen = !state.fivesOpen;
-      layoutFives();
     });
     el.poolCards.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-find]');
       if (btn) findInRecords(btn.dataset.find);
     });
 
-    window.addEventListener('resize', layoutFives);
+    window.addEventListener('resize', () => layoutFives());
     window.addEventListener('scroll', () => state.analysis && trackNav(), { passive: true });
 
     // 首屏高度会随内容展开变化，背景跟着重画
