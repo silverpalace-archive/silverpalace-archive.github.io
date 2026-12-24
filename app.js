@@ -159,8 +159,19 @@
     齒: '齿',
   };
 
+  // 每一抽出五星的概率，数字来自官方 2026-12-19 的工作室信笺；首演剧目的信笺里没写，取自玩家攻略
+  // base 是基础概率，peak 是必得前一抽的概率，off 是限时池里歪出常驻五星的概率
+  // 第 66 抽起逐抽递增，每一抽涨多少官方没有写，ramp 是按官方给的综合概率倒推出来的
+  const ODDS = {
+    limitedRole: { base: 0.004, peak: 0.3, ramp: 1.88, off: 0.004 },
+    limitedMotive: { base: 0.004, peak: 0.144, ramp: 1.15, off: 0.004 },
+    standard: { base: 0.008, peak: 0.358, ramp: 1, off: 0 },
+    debut: { base: 0.008, peak: 0.008, ramp: 1, off: 0 },
+  };
+
   // 《白银之城》5 个卡池的规则与横幅
-  // 限时池的保底是必得当期限定 5★，歪了不重置，出了当期限定才从头数（见官网 2026-12-19 工作室信笺）
+  // 限时池的保底是必得当期限定 5★，歪了不重置，出了当期限定才从头数
+  // 固定剧目累计满 pickAt 抽，可以在「启幕自荐」自选一名五星角色，只能选一次
   const POOL_CONFIGS = [
     {
       id: '2001',
@@ -169,6 +180,7 @@
       subtitle: '限定角色',
       banner: './assets/banner-2001.webp',
       hardPity: 100,
+      odds: ODDS.limitedRole,
       hasLimitedUp: true,
       maxTotalPulls: null,
     },
@@ -179,6 +191,7 @@
       subtitle: '限定动机',
       banner: './assets/banner-3001.webp',
       hardPity: 80,
+      odds: ODDS.limitedMotive,
       hasLimitedUp: true,
       maxTotalPulls: null,
     },
@@ -189,7 +202,9 @@
       subtitle: '常驻角色',
       banner: './assets/banner-1001.webp',
       hardPity: 80,
+      odds: ODDS.standard,
       hasLimitedUp: false,
+      pickAt: 200,
       maxTotalPulls: null,
     },
     {
@@ -199,6 +214,7 @@
       subtitle: '常驻动机',
       banner: './assets/banner-1002.webp',
       hardPity: 80,
+      odds: ODDS.standard,
       hasLimitedUp: false,
       maxTotalPulls: null,
     },
@@ -209,6 +225,7 @@
       subtitle: '新手角色',
       banner: './assets/banner-4001.webp',
       hardPity: 50,
+      odds: ODDS.debut,
       hasLimitedUp: false,
       maxTotalPulls: 50,
     },
@@ -216,15 +233,14 @@
 
   const POOL_MAP = Object.fromEntries(POOL_CONFIGS.map((p) => [p.id, p]));
 
-  // 评价档位：平均出 5★ 的抽数不超过 max 就落在这一档
+  // 评价档位：同样的抽数，手气排在前 max 以内就落在这一档
   const VERDICTS = [
-    { max: 35, cn: '白银眷顾', en: 'Silver Blessed' },
-    { max: 52, cn: '稳健破幕', en: 'Sharp Deduction' },
-    { max: 66, cn: '循迹而行', en: 'Steady Trail' },
-    { max: Infinity, cn: '迷雾深潜', en: 'Deep Fog' },
+    { max: 0.2, cn: '白银眷顾', en: 'Silver Blessed' },
+    { max: 0.5, cn: '稳健破幕', en: 'Sharp Deduction' },
+    { max: 0.8, cn: '循迹而行', en: 'Steady Trail' },
+    { max: 1, cn: '迷雾深潜', en: 'Deep Fog' },
   ];
   const NO_VERDICT = { cn: '静待破幕', en: 'Awaiting Curtain' };
-  const GAUGE_END = 80;
 
   const LUCK_NAMES = { lucky: '欧', normal: '平', unlucky: '非' };
 
@@ -275,6 +291,7 @@
     emptyState: document.getElementById('empty-state'),
     overview: document.getElementById('overview'),
     verdict: document.getElementById('verdict'),
+    luckRank: document.getElementById('luck-rank'),
     dateRange: document.getElementById('date-range'),
     gauge: document.getElementById('gauge'),
     stats: document.getElementById('stats'),
@@ -374,7 +391,8 @@
   }
 
   function formatRegion(region) {
-    return /^cn$/i.test(region) ? '国服' : `国际服 ${region.toUpperCase()}`;
+    if (/^cn$/i.test(region)) return '国服';
+    return /^global$/i.test(region) ? '国际服' : `国际服 ${region.toUpperCase()}`;
   }
 
   function formatAvg(value) {
@@ -395,10 +413,11 @@
     return { minDate, maxDate };
   }
 
-  // 同一年内的记录不写年份，同一天的只写一次
-  function formatSpan({ minDate, maxDate }) {
-    const start = minDate.slice(0, 4) === maxDate.slice(0, 4) ? 5 : 0;
-    const [from, to] = [minDate, maxDate].map((date) => date.slice(start, 10));
+  // 同一年内的记录不写年份，同一天的只写一次。isBrief 时跨年的只写到月，手机上才和评价排得下一行
+  function formatSpan({ minDate, maxDate }, isBrief = false) {
+    const isSameYear = minDate.slice(0, 4) === maxDate.slice(0, 4);
+    const end = isBrief && !isSameYear ? 7 : 10;
+    const [from, to] = [minDate, maxDate].map((date) => date.slice(isSameYear ? 5 : 0, end));
     return from === to ? from : `${from} 至 ${to}`;
   }
 
@@ -414,11 +433,73 @@
     return lv === 4 || lv === 2;
   }
 
-  function pityLuckClass(pity, hardPity) {
-    const ratio = pity / (hardPity || 80);
-    if (ratio <= 0.38) return 'lucky';
-    if (ratio <= 0.78) return 'normal';
-    return 'unlucky';
+  // ---------- 概率 ----------
+
+  // 这一轮第 n 抽出五星的概率，限时池只算当期限定
+  function hitRate({ hardPity, odds }, n) {
+    if (n >= hardPity) return 1;
+    if (n <= 65) return odds.base;
+    return odds.base + (odds.peak - odds.base) * ((n - 65) / (hardPity - 66)) ** odds.ramp;
+  }
+
+  // 已经垫了 from 抽，再抽 count 抽以内出五星的概率，withOff 时把歪的也算上
+  function chanceWithin(pool, from, count, withOff = false) {
+    let miss = 1;
+    for (let n = from + 1; n <= from + count; n++) {
+      miss *= Math.max(1 - hitRate(pool, n) - (withOff ? pool.odds.off : 0), 0);
+    }
+    return 1 - miss;
+  }
+
+  // 一个五星来得早不早：最早出的四分之一是欧，最晚出的四分之一是非，中间一半是平
+  // 正好同一抽出的人算一半，不然首演剧目里吃满保底的多数人都会算成非
+  function rateLuck(pool, cost, withOff) {
+    const earlier = (chanceWithin(pool, 0, cost - 1, withOff) + chanceWithin(pool, 0, cost, withOff)) / 2;
+    if (earlier <= 0.25) return 'lucky';
+    return earlier <= 0.75 ? 'normal' : 'unlucky';
+  }
+
+  // 按概率抽同样多抽，出 0 到 max 个五星各有多大可能
+  // at 的一行是一种已垫抽数，一列是一种五星个数；多出的最后一行给出过五星、不再有保底的新手池
+  function spreadOf(pool, max) {
+    const { hardPity, odds, maxTotalPulls, total } = pool;
+    const rates = Array.from({ length: hardPity }, (_, row) => hitRate(pool, row + 1)).concat(odds.base);
+    const cols = max + 2;
+    let at = new Float64Array(rates.length * cols);
+    at[0] = 1;
+    for (let i = 0; i < total; i++) {
+      const next = new Float64Array(at.length);
+      rates.forEach((hit, row) => {
+        const off = Math.min(odds.off, 1 - hit);
+        const afterHit = (maxTotalPulls ? hardPity : 0) * cols;
+        const afterMiss = Math.min(row + 1, hardPity) * cols;
+        for (let n = 0; n <= max; n++) {
+          const p = at[row * cols + n];
+          if (p < 1e-15) continue;
+          next[afterHit + n + 1] += p * hit;
+          next[afterMiss + n + 1] += p * off;
+          next[afterMiss + n] += p * (1 - hit - off);
+        }
+      });
+      at = next;
+    }
+    const spread = new Array(max + 1).fill(0);
+    at.forEach((p, i) => {
+      if (i % cols <= max) spread[i % cols] += p;
+    });
+    return spread;
+  }
+
+  // 和按概率抽了同样多抽的人比，五星比你少、一样多、比你多的各占多少
+  function compareLuck(pools, total5) {
+    let all = [1];
+    for (const pool of pools) {
+      const spread = spreadOf(pool, total5);
+      all = spread.map((_, n) => spread.reduce((sum, p, i) => sum + p * (all[n - i] || 0), 0));
+    }
+    const same = all[total5] || 0;
+    const less = all.slice(0, total5).reduce((sum, p) => sum + p, 0);
+    return { less, same, more: Math.max(1 - less - same, 0) };
   }
 
   // ---------- 主题切换 ----------
@@ -518,17 +599,30 @@
     };
   }
 
+  // 本站的文件按卡池编号存成对象。silverpalace-toolkit 导出的 1.1 版是数组，1.0 版只有一个卡池，直接写在最外层
+  function listPools(payload) {
+    if (Array.isArray(payload?.pools)) return payload.pools.map((pool) => [pool?.pool_id, pool]);
+    if (payload?.pools && typeof payload.pools === 'object') return Object.entries(payload.pools);
+    return Array.isArray(payload?.records) ? [[payload.pool_id, payload]] : null;
+  }
+
   function normalizeImportPayload(payload) {
-    if (!payload || typeof payload !== 'object' || !payload.pools || typeof payload.pools !== 'object') {
+    const entries = listPools(payload);
+    if (!entries) {
       throw new Error('内容不是《白银之城》的破幕记录');
     }
+    if (entries.some(([poolId]) => !/^\d{4,}$/.test(poolId))) {
+      throw new Error('认不出这份记录里的卡池，没有导入');
+    }
 
-    const roleId = String(payload.role_id || 'unknown');
-    const region = String(payload.region || 'cn');
+    // toolkit 只用在国际服，文件里不写是哪个区
+    const isToolkit = payload.game === 'silver-palace';
+    const roleId = String(payload.role_id || payload.uid || 'unknown');
+    const region = String(payload.region || (isToolkit ? '' : 'cn'));
     const exportedAt = String(payload.exported_at || new Date().toISOString());
     const pools = {};
 
-    for (const [poolId, poolObj] of Object.entries(payload.pools)) {
+    for (const [poolId, poolObj] of entries) {
       if (!poolObj || !Array.isArray(poolObj.records)) continue;
       const fallbackName = poolObj.pool_name || POOL_MAP[poolId]?.name || `卡池 ${poolId}`;
       const normalized = [];
@@ -550,8 +644,9 @@
     return { role_id: roleId, region, exported_at: exportedAt, pools };
   }
 
+  // 同一条记录换个语言导出，名字就不一样，所以只比时间和星级
   function recSig(r) {
-    return `${r.date}|${r.item_name}|${r.item_type_name}|${r.level}`;
+    return `${r.date}|${r.level}`;
   }
 
   function findSubarrayIndex(haystack, needle) {
@@ -632,7 +727,7 @@
       };
     }
 
-    existing.region = normalized.region || existing.region;
+    existing.region = normalized.region || existing.region || 'global';
     existing.updated_at = normalized.exported_at || new Date().toISOString();
     state.store.accounts[uid] = existing;
     state.store.activeUid = uid;
@@ -651,13 +746,16 @@
       subtitle: '其他',
       banner: './assets/banner-1001.webp',
       hardPity: 80,
+      odds: ODDS.standard,
       hasLimitedUp: false,
       maxTotalPulls: null,
     };
     const name = rawPool?.pool_name || cfg.name;
     let pity5 = 0;
-    let upPity5 = 0;
     let pity4 = 0;
+    // 这一轮保底已经垫了多少抽，中途歪在哪几抽
+    let mainPity = 0;
+    let offAt = [];
 
     // 原始记录由新到旧，保底要从最早的一抽数起
     const rows = [...(rawPool?.records || [])].reverse().map((rec, index) => {
@@ -672,22 +770,26 @@
         isUp: isUpLevel(rec.level),
         isOff: false,
         pity: null,
-        upPity: null,
+        cost: null,
+        offAt: [],
         luck: '',
       };
       pity5 += 1;
-      upPity5 += 1;
       pity4 += 1;
+      mainPity += 1;
 
       if (row.star === 5) {
+        // pity 从上一个五星数起，用来算五星平均；cost 从这一轮保底的头数起，歪了接着数
         row.pity = pity5;
-        row.luck = pityLuckClass(pity5, cfg.hardPity);
-        if (cfg.hasLimitedUp) {
-          row.isOff = !row.isUp;
-          if (row.isUp) {
-            row.upPity = upPity5;
-            upPity5 = 0;
-          }
+        row.cost = mainPity;
+        row.offAt = offAt;
+        row.isOff = cfg.hasLimitedUp && !row.isUp;
+        row.luck = rateLuck(cfg, mainPity, row.isOff);
+        if (row.isOff) {
+          offAt = [...offAt, mainPity];
+        } else {
+          offAt = [];
+          mainPity = 0;
         }
         pity5 = 0;
       } else if (row.star === 4) {
@@ -697,6 +799,7 @@
     });
 
     const fiveStars = rows.filter((r) => r.star === 5).reverse();
+    const limitedUps = cfg.hasLimitedUp ? fiveStars.filter((f) => f.isUp) : [];
     const count4 = rows.filter((r) => r.star === 4).length;
 
     return {
@@ -707,12 +810,13 @@
       total: rows.length,
       isFinished: Boolean(cfg.maxTotalPulls) && rows.length >= cfg.maxTotalPulls,
       fiveStars,
+      limitedUps,
       count4,
       avgPity5: average(fiveStars, 'pity'),
+      avgUpPity: average(limitedUps, 'cost'),
       avgPity4: count4 ? rows.length / count4 : null,
-      currentPity5: pity5,
       currentPity4: pity4,
-      mainPity: cfg.hasLimitedUp ? upPity5 : pity5,
+      mainPity,
     };
   }
 
@@ -727,7 +831,7 @@
       .flatMap((p) => p.fiveStars)
       .sort((x, y) => y.date.localeCompare(x.date) || y.seq - x.seq);
     const limitedFives = pools.filter((p) => p.hasLimitedUp).flatMap((p) => p.fiveStars);
-    const limitedUps = limitedFives.filter((f) => f.isUp);
+    const limitedUps = pools.flatMap((p) => p.limitedUps);
 
     return {
       ...dateSpan(rows),
@@ -741,9 +845,10 @@
       total5: fives.length,
       total4: rows.filter((r) => r.star === 4).length,
       avgPity5: average(fives, 'pity'),
-      avgUpPity: average(limitedUps, 'upPity'),
+      avgUpPity: average(limitedUps, 'cost'),
       limitedFiveCount: limitedFives.length,
       limitedUpCount: limitedUps.length,
+      luck: compareLuck(pools, fives.length),
     };
   }
 
@@ -879,35 +984,41 @@
       .join('');
   }
 
+  // 三种说法里挑占比最大的那种，抽得少的时候才不会说出“多过 0%”
+  function describeLuck({ less, same, more }) {
+    const pct = (part) => `${Math.min(Math.max(Math.round(part * 100), 1), 99)}%`;
+    if (same > less && same > more) return `五星和 ${pct(same)} 的侦探一样多`;
+    return less >= more ? `五星多过 ${pct(less)} 的侦探` : `五星少于 ${pct(more)} 的侦探`;
+  }
+
   function renderVerdict(a) {
-    const index = a.total5 ? VERDICTS.findIndex((v) => a.avgPity5 <= v.max) : -1;
-    const verdict = VERDICTS[index] || NO_VERDICT;
+    const { less, same, more } = a.luck;
+    // 一样多的人里算排在正中间
+    const rank = Math.min(more + same / 2, 1);
+    const verdict = a.total5 ? VERDICTS.find((v) => rank <= v.max) : NO_VERDICT;
     el.verdict.textContent = verdict.cn;
     el.heroDeco.textContent = verdict.en;
     el.dateRange.hidden = !a.total;
-    el.dateRange.innerHTML = `${SPARK}${escHtml(formatSpan(a))}${SPARK}`;
+    el.dateRange.textContent = formatSpan(a, true);
+    el.luckRank.hidden = !a.total5;
+    el.luckRank.innerHTML = `${SPARK}${describeLuck(a.luck)}${SPARK}`;
+    el.luckRank.title = `按官方公布的概率推算，同样抽 ${a.total} 抽，五星比你少的人占 ${formatPct(less, 1, 1)}，一样多的占 ${formatPct(same, 1, 1)}，比你多的占 ${formatPct(more, 1, 1)}`;
 
-    const marker = a.total5
-      ? `<b style="left:${((Math.min(a.avgPity5, GAUGE_END) / GAUGE_END) * 100).toFixed(2)}%"></b>`
-      : '';
+    const marker = a.total5 ? `<b style="left:${(rank * 100).toFixed(2)}%"></b>` : '';
     el.gauge.innerHTML =
       VERDICTS.map((v, i) => {
         const from = i ? VERDICTS[i - 1].max : 0;
-        const isLast = v.max === Infinity;
-        const range = isLast ? `${from} 抽以上` : from ? `${from} 到 ${v.max} 抽` : `${v.max} 抽以内`;
+        const range = i ? `前 ${from * 100}% 到 ${v.max * 100}%` : `前 ${v.max * 100}%`;
         return `
-          <div class="${i === index ? 'on' : ''}" style="flex:${Math.min(v.max, GAUGE_END) - from} 0 0" title="平均 ${range}">${v.cn}</div>`;
+          <div class="${v === verdict ? 'on' : ''}" style="flex:${v.max - from} 0 0" title="手气排在${range}">${v.cn}</div>`;
       }).join('') + marker;
-    el.gauge.setAttribute(
-      'aria-label',
-      a.total5 ? `平均 ${formatAvg(a.avgPity5)} 抽出一个五星，属于${verdict.cn}` : '还没有五星'
-    );
+    el.gauge.setAttribute('aria-label', a.total5 ? `${describeLuck(a.luck)}，属于${verdict.cn}` : '还没有五星');
   }
 
   function renderStats(a) {
     const winRate = a.limitedFiveCount ? formatPct(a.limitedUpCount, a.limitedFiveCount, 0) : NO_VALUE;
     const items = [
-      ['五星平均', formatAvg(a.avgPity5), a.total5 ? '抽' : '', '平均多少抽出一个五星'],
+      ['五星平均', formatAvg(a.avgPity5), a.total5 ? '抽' : '', '平均多少抽出一个五星，歪的也算'],
       ['UP 平均', formatAvg(a.avgUpPity), a.limitedUpCount ? '抽' : '', '限时池里平均多少抽出一个当期限定'],
       ['不歪率', winRate, '', `限时池共 ${a.limitedFiveCount} 个五星，其中 ${a.limitedUpCount} 个是当期限定`],
       ['五星', a.total5, '', `出率 ${formatPct(a.total5, a.total)}`],
@@ -934,18 +1045,19 @@
     const name = escHtml(f.name);
     // 国际服动机名都是 The … Mystery，栏里只留中间
     const shortName = escHtml(f.name.replace(/^The (.+) Mystery$/, '$1'));
-    const upNote = f.upPity > f.pity ? `（UP 累计 ${f.upPity} 抽）` : '';
-    const attrs = `class="five ${f.luck}" style="--p:${Math.min(f.pity / 100, 1)}" title="${name}，${f.pity} 抽${upNote}，${escHtml(f.date.slice(0, 10))}"`;
+    const offNote = f.offAt.length ? `，第 ${f.offAt.join('、')} 抽歪过` : '';
+    const marks = f.offAt.map((n) => `<b style="left:${Math.min(n, 100)}%"></b>`).join('');
+    const attrs = `class="five ${f.luck}" style="--p:${Math.min(f.cost / 100, 1)}" title="${name}，${f.cost} 抽${offNote}，${escHtml(f.date.slice(0, 10))}"`;
     const body = `
       ${renderThumb(f)}
       <span class="five-name"><span>${shortName}</span>${renderUpTag(f)}</span>
-      <b class="five-cost">${f.pity}</b>
-      <span class="five-bar"><i></i></span>`;
+      <b class="five-cost">${f.cost}</b>
+      <span class="five-bar"><i></i>${marks}</span>`;
 
     // 有立绘的可以点，点了换右边的角色
     if (!resolveRole(f)) return `<li><div ${attrs}>${body}</div></li>`;
     const mark = f.isUp ? ' UP' : f.isOff ? ' 歪' : '';
-    const label = `${name}${mark}，${f.pity} 抽，${LUCK_NAMES[f.luck]}`;
+    const label = `${name}${mark}，${f.cost} 抽${offNote}，${LUCK_NAMES[f.luck]}`;
     return `<li><button type="button" ${attrs} data-five="${state.analysis.fives.indexOf(f)}" aria-label="${label}">${body}</button></li>`;
   }
 
@@ -964,12 +1076,15 @@
 
     el.fivesTabs.className = `fives-tabs tabs-${Math.min(pools.length, 6)}`;
     el.fivesTabs.innerHTML = pools
-      .map(
-        (p) => `
+      .map((p) => {
+        const avg = p.limitedUps.length
+          ? `<small class="up-avg">UP <span>平均 </span>${formatAvg(p.avgUpPity)} 抽</small>`
+          : `<small><span>平均 </span>${formatAvg(p.avgPity5)} 抽</small>`;
+        return `
         <button class="plaque" type="button" role="tab" id="five-tab-${escHtml(p.id)}" data-pool="${escHtml(p.id)}" aria-controls="fives-panel" title="${p.fiveStars.length} 个五星">
-          <b>${escHtml(p.name)}</b><small><span>平均 </span>${formatAvg(p.avgPity5)} 抽</small>
-        </button>`
-      )
+          <b>${escHtml(p.name)}</b>${avg}
+        </button>`;
+      })
       .join('');
 
     const featured = findFeatured(a.fives);
@@ -1038,6 +1153,19 @@
     showFigure(resolveRole(five), five.name);
   }
 
+  const isPicking = (p) => Boolean(p.pickAt) && p.total < p.pickAt;
+
+  // 离保底还远就看十连，最后十抽看下一抽
+  function renderNext(p, left) {
+    const count = left > 10 ? 10 : 1;
+    const chance = Math.round(chanceWithin(p, p.mainPity, count) * 100);
+    const pick = isPicking(p) ? `<span class="pity-pick">启幕自荐<b>${p.total} / ${p.pickAt}</b></span>` : '';
+    return `
+            <div class="pity-next">
+              <span title="按官方公布的概率推算，第 66 抽以后是估算">${count > 1 ? `再 ${count} 抽` : '下一抽'}<span class="long">出${p.hasLimitedUp ? ' UP' : '五星'}</span><b>${chance}%</b></span>${pick}
+            </div>`;
+  }
+
   function renderPity(a) {
     // 新手池抽完或已经出过 5★ 就不再有保底可看
     const pools = a.pools.filter(
@@ -1067,7 +1195,7 @@
                 <span class="long">${p.hasLimitedUp ? '距 UP 保底' : '距五星保底'}</span><span class="short">还差</span><b>${left}</b>抽
               </div>
             </div>
-            <div class="pity-bar"><i style="width:${width}%"></i></div>
+            <div class="pity-bar"><i style="width:${width}%"></i></div>${renderNext(p, left)}
           </div>`;
       })
       .join('');
@@ -1080,24 +1208,27 @@
     const more = p.fiveStars.length - recent.length;
     const fourStars = new Map([...p.rows].reverse().filter((r) => r.star === 4).map((r) => [r.name, r]));
     const fourImages = [...fourStars.values()].filter(resolveThumb).slice(0, 6);
+    const avg = p.hasLimitedUp ? p.avgUpPity : p.avgPity5;
     const facts = [
-      ['五星平均', p.fiveStars.length ? `${formatAvg(p.avgPity5)} 抽` : NO_VALUE],
-      ['五星出率', formatPct(p.fiveStars.length, p.total)],
+      [p.hasLimitedUp ? 'UP 平均' : '五星平均', avg == null ? NO_VALUE : `${formatAvg(avg)} 抽`],
+      isPicking(p)
+        ? ['启幕自荐', `${p.total} / ${p.pickAt}`]
+        : ['五星出率', formatPct(p.fiveStars.length, p.total)],
       ['四星平均', p.count4 ? `${formatAvg(p.avgPity4)} 抽` : NO_VALUE],
       ['四星保底', `${p.currentPity4} / 10`],
     ];
 
     const sinceLast =
       recent.length && !p.isFinished
-        ? `<div class="pool-since" title="上一个五星之后又抽了 ${p.currentPity5} 抽"><i>当前</i><b>${p.currentPity5}</b></div>`
+        ? `<div class="pool-since" title="上一个${p.hasLimitedUp ? '当期限定' : '五星'}之后又抽了 ${p.mainPity} 抽"><i>当前</i><b>${p.mainPity}</b></div>`
         : '';
     const fivesHtml = recent
       .map((f) => {
         const name = escHtml(f.name);
         return `
-          <button class="${f.isOff ? 'is-off' : ''}" type="button" data-find="${name}" title="在记录里查看${name}" aria-label="${name}，${f.pity} 抽，在记录里查看">
+          <button class="${f.isOff ? 'is-off' : ''}" type="button" data-find="${name}" title="在记录里查看${name}" aria-label="${name}，${f.cost} 抽，在记录里查看">
             ${renderThumb(f)}
-            <b>${f.pity}${f.isOff ? '<em>歪</em>' : ''}</b>
+            <b>${f.cost}${f.isOff ? '<em>歪</em>' : ''}</b>
           </button>`;
       })
       .join('');
@@ -1146,7 +1277,7 @@
       <li>
         <b>${escHtml(p.name)}</b>
         <span>${text}</span>
-        <div>${p.fiveStars.map((f) => renderThumb(f, `${f.name}，${f.pity} 抽`)).join('')}</div>
+        <div>${p.fiveStars.map((f) => renderThumb(f, `${f.name}，${f.cost} 抽`)).join('')}</div>
       </li>`;
   }
 
@@ -1186,7 +1317,7 @@
         <span class="record-name">${escHtml(r.name)}</span>
         <span class="record-star">${star}</span>
         <span class="record-pool">${escHtml(r.poolName)}</span>
-        <span class="record-cost">${r.pity ? `${r.pity}<small>抽</small>` : ''}</span>
+        <span class="record-cost">${r.cost ? `${r.cost}<small>抽</small>` : ''}</span>
         <span class="record-date">${escHtml(r.date.slice(start, 16))}</span>
       </li>`;
   }
@@ -1303,7 +1434,7 @@
       if (p.total === 0) continue;
       const items = [...p.fiveStars]
         .reverse()
-        .map((f) => `${f.name}${p.hasLimitedUp ? (f.isUp ? '[UP]' : '[歪]') : ''}(${f.pity})`)
+        .map((f) => `${f.name}${p.hasLimitedUp ? (f.isUp ? '[UP]' : '[歪]') : ''}(${f.cost})`)
         .join('、');
       lines.push(
         `- ${p.name}：${p.total} 抽｜已垫 ${p.mainPity}/${p.hardPity}${items ? `｜5★：${items}` : ''}`
