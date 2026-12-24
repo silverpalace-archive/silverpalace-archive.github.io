@@ -3088,6 +3088,21 @@ button.show:hover {
   }
 }
 
+/* 窄手机也放得下「启幕自荐 147 / 200」 */
+@media (max-width:389px) {
+  .pool-facts {
+    column-gap: 12px;
+  }
+
+  .pool-facts dt {
+    font-size: 13px;
+  }
+
+  .pool-facts dd {
+    font-size: 16px;
+  }
+}
+
 @media (max-width:359px) {
   .up-avg span,
   .tabs-4 small span {
@@ -3162,15 +3177,15 @@ button.show:hover {
   }
 
   .pool-facts {
-    column-gap: 14px;
+    grid-template-columns: auto auto;
   }
 
   .pool-facts dt {
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .pool-facts dd {
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .calendar {
