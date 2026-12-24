@@ -233,6 +233,40 @@
 
   const POOL_MAP = Object.fromEntries(POOL_CONFIGS.map((p) => [p.id, p]));
 
+  // 限时剧目、限时独白每一期的名字和当期限定，来自官方的版本日历和卡池公告，两个卡池同一天换期
+  // from 是开始时的服务器时间，和记录里的时间一致，下一期开始时上一期就结束；tint 是官方日历上这一期的底色，\u200b 是名字太长时换行的地方
+  // cover 是这一期在「破幕」里的封面，没写就沿用上一期的，最早一期用卡池自己的 banner
+  // 1 月 25 日随版本更新换期，官方没写几点。停服更新时抽不了，写 6 点不会分错
+  // 官方公布新一期后，加在最后一行前面。最后一行是已公布的日程到哪天为止，在那以后抽的先单独归成一期
+  const PERIODS = [
+    {
+      from: '2026-12-14 00:00:00',
+      tint: '#a55f2b',
+      shows: {
+        2001: { title: '蝼蚁的复仇', up: '灰姑娘' },
+        3001: { title: '她心、炉芯', up: '石中流火之谜' },
+      },
+    },
+    {
+      from: '2027-01-04 12:00:00',
+      tint: '#984145',
+      shows: {
+        2001: { title: '血色圣像\u200b枝头的玫瑰', up: '红蔷薇', cover: 'banner-2001-20270104.webp' },
+        3001: { title: '蔷薇战争', up: '血洗礼之谜', cover: 'banner-3001-20270104.webp' },
+      },
+    },
+    {
+      from: '2027-01-25 06:00:00',
+      tint: '#4a6fa9',
+      shows: {
+        2001: { title: '暮色晨星', up: '绊生', cover: 'banner-2001-20270125.webp' },
+        // 这一期的限定动机官方还没公布，封面先用主视觉里的绊生
+        3001: { title: '无愿无回', cover: 'banner-3001-20270125.webp' },
+      },
+    },
+    { from: '2027-02-18 06:00:00' },
+  ];
+
   // 评价档位：同样的抽数，手气排在前 max 以内就落在这一档
   const VERDICTS = [
     { max: 0.2, cn: '白银眷顾', en: 'Silver Blessed' },
@@ -264,6 +298,7 @@
     analysis: null,
     fivePool: '',
     fiveFrom: 0,
+    periodAt: 0,
     filterPool: 'all',
     filterStar: 'high',
     sortDesc: true,
@@ -310,6 +345,8 @@
     paperDraft: document.getElementById('paper-draft'),
     poolCards: document.getElementById('pool-cards'),
     poolRest: document.getElementById('pool-rest'),
+    calendar: document.getElementById('calendar'),
+    calendarPager: document.getElementById('calendar-pager'),
     secRecords: document.getElementById('sec-records'),
     starTabs: document.getElementById('star-tabs'),
     poolFilter: document.getElementById('pool-filter'),
@@ -738,6 +775,18 @@
 
   // ---------- 核心统计分析 ----------
 
+  // 这一抽在第几期：已经开始的里面最后一期
+  function findPeriod(date) {
+    return Math.max(PERIODS.filter((p) => date >= p.from).length - 1, 0);
+  }
+
+  // 限时池的封面跟着当期换
+  function findBanner(pool, now) {
+    const covers = PERIODS.filter((p) => now >= p.from).map((p) => p.shows?.[pool.id]?.cover);
+    const cover = covers.filter(Boolean).pop();
+    return cover ? `./assets/${cover}` : pool.banner;
+  }
+
   function analyzePool(poolId, rawPool) {
     const cfg = POOL_MAP[poolId] || {
       id: poolId,
@@ -773,6 +822,8 @@
         cost: null,
         offAt: [],
         luck: '',
+        period: cfg.hasLimitedUp ? findPeriod(rec.date) : null,
+        held: 0,
       };
       pity5 += 1;
       pity4 += 1;
@@ -795,6 +846,8 @@
       } else if (row.star === 4) {
         pity4 = 0;
       }
+      // 抽完这一抽，保底垫了多少
+      row.held = mainPity;
       return row;
     });
 
@@ -820,6 +873,25 @@
     };
   }
 
+  // 限时池按期归拢：每一期两个卡池各抽了多少、出了哪些五星
+  function groupByPeriod(pools, now) {
+    const limited = pools.filter((p) => p.hasLimitedUp);
+    const periods = PERIODS.map(({ from, tint, shows }, index) => {
+      const to = PERIODS[index + 1]?.from;
+      const lanes = limited.map((pool) => {
+        const rows = pool.rows.filter((r) => r.period === index);
+        const { title = `新一期${pool.name}`, up = '' } = shows?.[pool.id] || {};
+        return { id: `${pool.id}@${index}`, pool, title, up, rows, fives: rows.filter((r) => r.star === 5).reverse() };
+      });
+      const total = lanes.reduce((sum, lane) => sum + lane.rows.length, 0);
+      return { from, to, tint, lanes, total, isNamed: Boolean(shows), isOver: now >= to, isAhead: now < from };
+    }).filter((p) => p.isNamed || p.total);
+
+    // 从抽过的第一期排起，没抽过就从当期排起；至少排三期，日历才铺得满
+    const first = periods.findIndex((p) => p.total || !p.isOver);
+    return periods.slice(Math.max(Math.min(first < 0 ? periods.length : first, periods.length - 3), 0));
+  }
+
   function analyzeAccount(account) {
     const poolIds = [
       ...POOL_CONFIGS.map((c) => c.id),
@@ -832,13 +904,19 @@
       .sort((x, y) => y.date.localeCompare(x.date) || y.seq - x.seq);
     const limitedFives = pools.filter((p) => p.hasLimitedUp).flatMap((p) => p.fiveStars);
     const limitedUps = pools.flatMap((p) => p.limitedUps);
+    const span = dateSpan(rows);
+    // 现在的服务器时间（东八区）。电脑时间不准时，以记录里最晚的一抽为准
+    const clock = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+    const now = clock > span.maxDate ? clock : span.maxDate;
 
     return {
-      ...dateSpan(rows),
+      ...span,
+      now,
       roleId: account.role_id,
       region: account.region || 'cn',
       updatedAt: account.updated_at || '',
       pools,
+      periods: groupByPeriod(pools, now),
       rows,
       fives,
       total: rows.length,
@@ -1203,9 +1281,28 @@
 
   // ---------- 渲染：破幕 ----------
 
-  function renderPoolCard(p) {
-    const recent = p.fiveStars.slice(0, 7);
-    const more = p.fiveStars.length - recent.length;
+  // 一排五星头像，下面写花了多少抽，点了去记录里找
+  // lead 是排在最前面的虚线圈；start 是这一期的第一抽，这一轮保底要是更早就开始了，悬停时会说明
+  function renderFaces(fives, { limit, lead = '', empty, start = 1 }) {
+    const more = fives.length - limit;
+    const faces = fives.slice(0, limit).map((f) => {
+      const name = escHtml(f.name);
+      const before = start - 1 - (f.seq - f.cost);
+      const label = `${name}，${f.cost} 抽${before > 0 ? `，其中 ${before} 抽是这一期之前垫的` : ''}，在记录里查看`;
+      return `
+          <button class="${f.isOff ? 'is-off' : ''}" type="button" data-find="${name}" title="${label}" aria-label="${label}">
+            ${renderThumb(f)}
+            <b>${f.cost}${f.isOff ? '<em>歪</em>' : ''}</b>
+          </button>`;
+    });
+    return `
+            <div class="pool-fives">
+              ${lead}${faces.join('') || `<p>${empty}</p>`}
+              ${more > 0 ? `<span>还有 ${more} 个</span>` : ''}
+            </div>`;
+  }
+
+  function renderPoolCard(p, banner) {
     const fourStars = new Map([...p.rows].reverse().filter((r) => r.star === 4).map((r) => [r.name, r]));
     const fourImages = [...fourStars.values()].filter(resolveThumb).slice(0, 6);
     const avg = p.hasLimitedUp ? p.avgUpPity : p.avgPity5;
@@ -1219,24 +1316,14 @@
     ];
 
     const sinceLast =
-      recent.length && !p.isFinished
+      p.fiveStars.length && !p.isFinished
         ? `<div class="pool-since" title="上一个${p.hasLimitedUp ? '当期限定' : '五星'}之后又抽了 ${p.mainPity} 抽"><i>当前</i><b>${p.mainPity}</b></div>`
         : '';
-    const fivesHtml = recent
-      .map((f) => {
-        const name = escHtml(f.name);
-        return `
-          <button class="${f.isOff ? 'is-off' : ''}" type="button" data-find="${name}" title="在记录里查看${name}" aria-label="${name}，${f.cost} 抽，在记录里查看">
-            ${renderThumb(f)}
-            <b>${f.cost}${f.isOff ? '<em>歪</em>' : ''}</b>
-          </button>`;
-      })
-      .join('');
 
     return `
       <article class="pool-card">
         <div class="pool-face">
-          <div class="pool-art" style="background-image:url('${p.banner}')"></div>
+          <div class="pool-art" style="background-image:url('${banner}')"></div>
           <div class="pool-info">
             <div class="pool-line">
               <span>${escHtml(formatSpan(p))}</span>
@@ -1249,10 +1336,7 @@
             <dl class="pool-facts">
               ${facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
             </dl>
-            <div class="pool-fives">
-              ${sinceLast}${fivesHtml || '<p>还没有五星登场</p>'}
-              ${more > 0 ? `<span>还有 ${more} 个</span>` : ''}
-            </div>
+            ${renderFaces(p.fiveStars, { limit: 7, lead: sinceLast, empty: '还没有五星登场' })}
             <div class="pool-fours">
               ${fourImages
                 .map((r) => {
@@ -1289,9 +1373,77 @@
     const rest = a.pools.filter((p) => !cards.includes(p)).sort((x, y) => y.total - x.total);
 
     el.poolCards.className = `pool-grid cards-${cards.length}`;
-    el.poolCards.innerHTML = cards.map(renderPoolCard).join('');
+    el.poolCards.innerHTML = cards.map((p) => renderPoolCard(p, findBanner(p, a.now))).join('');
     el.poolRest.hidden = !rest.length;
     el.poolRest.innerHTML = rest.map(renderPoolRow).join('');
+  }
+
+  // ---------- 渲染：日历 ----------
+
+  function renderLane({ isOver, isAhead }, lane) {
+    const { id, up, rows, fives } = lane;
+    const title = escHtml(lane.title);
+    const face = up ? renderThumb({ name: up, type: '' }, up) : '';
+    const count = rows.length;
+    const show = count
+      ? `<button class="show" type="button" data-scope="${escHtml(id)}" title="在记录里查看「${title}」" aria-label="${title}，${count} 抽，在记录里查看">${face}<b>${title}</b><span>${count}<small>抽</small></span></button>`
+      : `<div class="show">${face}<b>${title}</b></div>`;
+
+    if (!count) {
+      const idle = isAhead ? up && `<span class="plaque tag up">UP</span><b>${up}</b>` : isOver ? '没有破幕' : '尚未破幕';
+      return `<div class="lane">${show}<p>${idle}</p></div>`;
+    }
+    const { held } = rows[count - 1];
+    const [label, note] = isOver
+      ? ['已垫', `这一期结束时垫了 ${held} 抽，下一期接着算`]
+      : ['当前', `已经垫了 ${held} 抽，抽到当期限定才重新算`];
+    const lead = held || !isOver ? `<div class="pool-since" title="${note}"><i>${label}</i><b>${held}</b></div>` : '';
+    const empty = isOver ? '没有五星登场' : '还没有五星登场';
+    return `<div class="lane">${show}${renderFaces(fives, { limit: 9, lead, empty, start: rows[0].seq })}</div>`;
+  }
+
+  // 照官方的版本活动日历排：一期一列，限时剧目和限时独白各占一行
+  function renderCalendar(a) {
+    const names = a.periods[0].lanes
+      .map(({ pool }) => `<div class="lane-name"><span>${escHtml(pool.name)}</span></div>`)
+      .join('');
+    const columns = a.periods.map((p) => {
+      const flag = p.from.slice(5, 10).replace('-', '/');
+      const isNow = !p.isAhead && !p.isOver;
+      return `
+        <section class="period ${p.isAhead ? 'ahead' : isNow ? 'now' : ''}" style="--tint:${p.tint || 'var(--tag)'}">
+          <h3 title="${p.from.slice(0, 10)}${p.to ? ` 至 ${p.to.slice(0, 10)}` : ' 起'}"><span>${flag}</span>${isNow ? '<b class="plaque cream tag">当期</b>' : ''}</h3>
+          ${p.lanes.map((lane) => renderLane(p, lane)).join('')}
+        </section>`;
+    });
+    el.calendar.innerHTML = `<i></i>${names}${columns.join('')}`;
+
+    // 先翻到最近抽过的一期，没抽过就翻到当期
+    const pulled = a.periods.map((p) => p.total > 0).lastIndexOf(true);
+    state.periodAt = pulled < 0 ? a.periods.filter((p) => !p.isAhead).length - 1 : pulled;
+    layoutCalendar();
+  }
+
+  // 一页放几期：电脑三期，平板两期，手机一期。三期时后面留一期，能看到接下来是谁
+  function layoutCalendar(turn = 0) {
+    const cols = isPhone.matches ? 1 : isNarrow.matches ? 2 : 3;
+    const ahead = cols > 2 ? 1 : 0;
+    const columns = [...el.calendar.querySelectorAll('.period')];
+    const last = columns.length - cols;
+    const clamp = (n) => Math.min(Math.max(n, 0), last);
+    const from = clamp(clamp(state.periodAt + 1 + ahead - cols) + turn * cols);
+    if (turn) state.periodAt = from + cols - 1 - ahead;
+    columns.forEach((node, i) => {
+      node.hidden = i < from || i >= from + cols;
+      node.style.setProperty('--at', i - from + 2);
+    });
+    // 没开场的那几期窄一些
+    const widths = columns.slice(from, from + cols).map((node) => (node.classList.contains('ahead') ? '1fr' : '1.45fr'));
+    el.calendar.style.setProperty('--cols', widths.join(' '));
+    const [earlier, later] = el.calendarPager.children;
+    earlier.setAttribute('aria-disabled', String(from <= 0));
+    later.setAttribute('aria-disabled', String(from >= last));
+    el.calendarPager.hidden = last <= 0;
   }
 
   // ---------- 渲染：记录 ----------
@@ -1304,7 +1456,8 @@
   }
 
   function renderRecord(r, start) {
-    const detail = `第 ${r.seq} 抽，${r.type || '类型未知'}，${r.date}`;
+    const title = PERIODS[r.period]?.shows?.[r.poolId]?.title;
+    const detail = `第 ${r.seq} 抽，${r.type || '类型未知'}，${title ? `「${title}」，` : ''}${r.date}`;
     const mark = r.isUp ? ' UP' : r.isOff ? ' 歪' : '';
     const star =
       r.star === 5
@@ -1326,7 +1479,11 @@
     const a = state.analysis;
     if (!a) return;
 
-    const inPool = a.rows.filter((r) => state.filterPool === 'all' || r.poolId === state.filterPool);
+    // 限时池还可以只看一期，写成“卡池@第几期”
+    const [poolId, period] = state.filterPool.split('@');
+    const inPool = a.rows.filter(
+      (r) => (poolId === 'all' || r.poolId === poolId) && (!period || r.period === Number(period))
+    );
     const query = state.searchQuery.trim().toLowerCase();
     const starFilter = STAR_FILTERS.find((f) => f.id === state.filterStar);
     const dir = state.sortDesc ? -1 : 1;
@@ -1343,8 +1500,13 @@
       (f) => `
         <button class="plaque" type="button" data-star="${f.id}" aria-pressed="${f.id === state.filterStar}">${f.label}<span>${inPool.filter(f.test).length}</span></button>`
     ).join('');
+    const runs = a.periods.flatMap((p) => p.lanes.filter((lane) => lane.rows.length)).reverse();
     el.poolFilter.innerHTML = [{ id: 'all', name: '全部卡池', total: a.total }, ...a.pools.filter((p) => p.total)]
-      .map((p) => `<option value="${escHtml(p.id)}">${escHtml(p.name)}（${p.total}）</option>`)
+      .flatMap((p) => [
+        [p.id, p.name, p.total],
+        ...runs.filter((lane) => lane.pool === p).map((lane) => [lane.id, `「${lane.title}」`, lane.rows.length]),
+      ])
+      .map(([id, name, total]) => `<option value="${escHtml(id)}">${escHtml(name)}（${total}）</option>`)
       .join('');
     el.poolFilter.value = state.filterPool;
     el.btnSort.textContent = state.sortDesc ? '最新在前 ↓' : '最早在前 ↑';
@@ -1366,10 +1528,9 @@
     el.btnLess.hidden = Math.min(state.shownRows, matched.length) <= FIRST_ROWS;
   }
 
-  function findInRecords(name) {
+  function openRecords(filter) {
     resetFilters();
-    state.filterStar = '5';
-    state.searchQuery = name;
+    Object.assign(state, filter);
     renderRecords();
     el.secRecords.scrollIntoView();
   }
@@ -1400,6 +1561,7 @@
     renderFives(a);
     renderPity(a);
     renderPools(a);
+    renderCalendar(a);
     renderRecords();
     trackNav();
   }
@@ -1745,12 +1907,21 @@
       const btn = e.target.closest('[data-five]');
       if (btn) selectFive(state.analysis.fives[btn.dataset.five]);
     });
-    el.poolCards.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-find]');
-      if (btn) findInRecords(btn.dataset.find);
+    el.dashboard.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-find], [data-scope]');
+      if (!btn) return;
+      const { find, scope } = btn.dataset;
+      openRecords(find ? { filterStar: '5', searchQuery: find } : { filterPool: scope });
+    });
+    el.calendarPager.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-turn]');
+      if (btn) layoutCalendar(Number(btn.dataset.turn));
     });
 
-    window.addEventListener('resize', () => layoutFives());
+    window.addEventListener('resize', () => {
+      layoutFives();
+      if (state.analysis) layoutCalendar();
+    });
     window.addEventListener('scroll', () => state.analysis && trackNav(), { passive: true });
 
     // 首屏高度会随内容展开变化，背景跟着重画

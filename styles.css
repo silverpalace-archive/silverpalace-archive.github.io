@@ -41,6 +41,7 @@
   --face-line: #bfbdc4;
   --face-edge: #fff;
   --face-back: #aca8ad;
+  --face-now: rgba(255, 255, 255, 0.42);
   --field: #f7f7f9;
   --hover: rgba(30, 53, 152, 0.09);
   --tab: #07070a;
@@ -70,6 +71,7 @@
   --face-line: rgba(192, 194, 218, 0.2);
   --face-edge: rgba(255, 255, 255, 0.07);
   --face-back: #2b2c36;
+  --face-now: rgba(214, 216, 240, 0.07);
   --field: #0e0f14;
   --hover: rgba(246, 237, 204, 0.07);
   --tab: #24252d;
@@ -1355,6 +1357,7 @@ button.five:hover {
 }
 
 .section-head {
+  position: relative;
   margin-bottom: 42px;
 }
 
@@ -1642,6 +1645,245 @@ button.five:hover {
   box-shadow: inset 0 0 0 1px rgba(214, 214, 228, 0.34);
   color: #e9e7f2;
   font: 900 16px/1 var(--font-serif);
+}
+
+/* ==========================================================================
+   日历：照官方的版本活动日历，一期一列，限时剧目和限时独白各占一行。--cols、--tint 由脚本写入
+   ========================================================================== */
+
+.section-head .pager {
+  top: auto;
+  right: 2px;
+  bottom: 12px;
+  gap: 12px;
+}
+
+.section-head .pager button {
+  background: #171827;
+}
+
+.section-head .pager [aria-disabled="true"] {
+  opacity: 0.3;
+  cursor: default;
+  transform: none;
+}
+
+.calendar {
+  --name-w: 92px;
+  --face-w: 64px;
+  --title: 20px;
+  position: relative;
+  display: grid;
+  grid-template-rows: 42px auto auto;
+  grid-template-columns: var(--name-w) var(--cols);
+  overflow: hidden;
+  border-radius: 18px 18px 22px 10px;
+  background: var(--face);
+  box-shadow: inset 0 1px 0 var(--face-edge), var(--shadow);
+}
+
+.calendar > i,
+.period h3 {
+  border-bottom: 1px solid var(--face-line);
+}
+
+.lane-name {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #4d4c88, #3d3c72);
+  color: #f3f1fb;
+  font: 900 21px/1.35 var(--font-serif);
+}
+
+.lane-name + .lane-name {
+  background: linear-gradient(180deg, #7472a3, #625f94);
+}
+
+.lane-name span {
+  width: 2em;
+}
+
+.period {
+  display: contents;
+}
+
+.period > * {
+  grid-column: var(--at);
+}
+
+/* 顶上是刻度尺，一期三周，长刻度是一周 */
+.period h3 {
+  grid-row: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  background:
+    linear-gradient(90deg, var(--ink-3) 1px, transparent 0) 0 0 / calc(100% / 3) 12px repeat-x,
+    linear-gradient(90deg, var(--rule) 1px, transparent 0) 0 0 / calc(100% / 21) 7px repeat-x;
+}
+
+/* 日期旗，这一期的虚线从它左边垂下来 */
+.period h3 span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 8px;
+  background: var(--tag);
+  color: #fff;
+  font: 700 14px/24px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.period h3 span::before {
+  content: "";
+  border: solid transparent;
+  border-width: 6px 4px 0;
+  border-top-color: currentColor;
+}
+
+.period h3 .tag {
+  height: 20px;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+.lane {
+  grid-row: 2;
+  padding: 16px 16px 18px;
+  border-left: 1px dashed var(--draft);
+}
+
+.lane + .lane {
+  grid-row: 3;
+  border-top: 1px solid var(--face-line);
+}
+
+.now .lane {
+  background: var(--face-now);
+}
+
+.show {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 16px 6px 20px;
+  border-radius: 8px;
+  color: #fff;
+  text-align: left;
+  transition: filter 0.2s;
+  isolation: isolate;
+}
+
+button.show:hover {
+  filter: brightness(1.1);
+}
+
+.show::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.08), transparent 40%, rgba(0, 0, 0, 0.16)), var(--tint);
+}
+
+.show::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border: 1px dashed currentColor;
+  border-radius: 5px;
+  opacity: 0.45;
+}
+
+/* 长名字只在官方日历上断开的地方换行 */
+.show b {
+  font: 900 var(--title)/1.25 var(--font-serif);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.show .thumb + b {
+  margin-left: calc(var(--face-w) + 4px);
+}
+
+.show > span:last-of-type {
+  flex: none;
+  margin-left: auto;
+  font: 900 calc(var(--title) + 2px) var(--font-serif);
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+
+.show small {
+  margin-left: 3px;
+  font: 400 14px var(--font-sans);
+}
+
+.show .thumb {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: var(--face-w);
+  height: var(--face-w);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #f8f0d6, 0 2px 7px 2px rgba(0, 0, 0, 0.35);
+  transform: translateY(-50%);
+}
+
+.lane + .lane .show {
+  --tint: #6a68a6;
+  min-height: 48px;
+}
+
+.lane + .lane .show .thumb {
+  left: 8px;
+  width: calc(var(--face-w) * 1.125);
+  height: calc(var(--face-w) * 0.64);
+  border: 2px solid #f2f1f7;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transform: translateY(-50%) rotate(-6deg);
+}
+
+/* 还没开场的淡下去 */
+.ahead .show {
+  color: var(--ink-2);
+}
+
+.ahead .show::before {
+  opacity: 0.3;
+}
+
+.ahead .show .thumb {
+  opacity: 0.8;
+  filter: grayscale(0.35);
+}
+
+.lane .pool-fives {
+  gap: 8px 10px;
+  min-height: 0;
+  padding-top: 16px;
+  border-top: 0;
+}
+
+.lane > p {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 42px;
+  padding: 14px 4px 0;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.lane > p b {
+  color: var(--ink-2);
+  font: 900 17px/1.4 var(--font-serif);
 }
 
 /* ==========================================================================
@@ -2109,6 +2351,24 @@ button.five:hover {
     grid-template-columns: 1fr;
   }
 
+  .calendar {
+    --name-w: 72px;
+    --face-w: 54px;
+    --title: 18px;
+  }
+
+  .lane-name {
+    font-size: 19px;
+  }
+
+  .show {
+    padding-inline: 16px 14px;
+  }
+
+  .show .thumb {
+    left: 10px;
+  }
+
   .filter-tools {
     flex: 1 1 440px;
     padding-inline: 6px;
@@ -2486,6 +2746,25 @@ button.five:hover {
   .pity-next .pity-pick {
     display: none;
   }
+
+  /* 卡池名竖着写，给每一期让出地方 */
+  .calendar {
+    --name-w: 40px;
+  }
+
+  .lane-name {
+    font-size: 18px;
+    letter-spacing: 0.08em;
+    writing-mode: vertical-rl;
+  }
+
+  .lane-name span {
+    width: auto;
+  }
+
+  .lane {
+    padding-inline: 12px;
+  }
 }
 
 /* ==========================================================================
@@ -2649,7 +2928,7 @@ button.five:hover {
     justify-content: space-between;
   }
 
-  .pager {
+  #fives-pager {
     position: static;
     justify-content: center;
     gap: 14px;
@@ -2892,6 +3171,15 @@ button.five:hover {
 
   .pool-facts dd {
     font-size: 15px;
+  }
+
+  .calendar {
+    --face-w: 44px;
+    --title: 16px;
+  }
+
+  .show {
+    padding-inline: 14px 10px;
   }
 }
 
